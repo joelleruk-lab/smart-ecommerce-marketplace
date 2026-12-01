@@ -7,10 +7,12 @@ for the full contract.
 
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
+from django import forms
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Avg, Count, F, Q
 from django.http import Http404, JsonResponse
@@ -41,7 +43,7 @@ from .api_serializers import (
     seller_payload,
     user_payload,
 )
-from .forms import RegistrationForm
+from .forms import CheckoutForm, RegistrationForm
 from .models import (
     Cart,
     Category,
@@ -59,7 +61,7 @@ from .models import (
 from .services import catalogue, reports
 from .services.cart import CartError, add_item, clear as clear_cart, remove_item, update_item
 from .services.checkout import CheckoutError, create_order
-from .services.orders import OrderError, cancel_order, transition_order
+from .services.orders import OrderError, cancel_order, create_dispute, transition_order
 from .services.payments import PaymentError, process_mock_payment
 
 
@@ -92,7 +94,7 @@ def _paginate(queryset, page: int, page_size: int, serializer, *, extra=None):
 def _user_cart(user, *, create: bool = False):
     cart = Cart.objects.filter(user=user).first()
     if cart is None and create:
-        cart = Cart.objects.create(user=user)
+        cart, _ = Cart.objects.get_or_create(user=user)
     return cart
 
 
@@ -104,7 +106,10 @@ def _int_field(payload, key, *, minimum=None, maximum=None):
     if key not in payload:
         raise ValueError(f'"{key}" is required.')
     try:
-        value = int(payload[key])
+        raw = payload[key]
+        if isinstance(raw, (bool, float)):
+            raise ValueError
+        value = int(raw)
     except (TypeError, ValueError) as exc:
         raise ValueError(f'"{key}" must be an integer.') from exc
     if minimum is not None and value < minimum:
@@ -115,14 +120,10 @@ def _int_field(payload, key, *, minimum=None, maximum=None):
 
 
 def _decimal_field(payload, key, *, minimum=Decimal('0.01')):
-    value = payload.get(key)
     try:
-        parsed = Decimal(str(value))
-    except (InvalidOperation, TypeError, ValueError) as exc:
-        raise ValueError(f'"{key}" must be a number.') from exc
-    if parsed < minimum:
-        raise ValueError(f'"{key}" must be at least {minimum}.')
-    return parsed
+        return forms.DecimalField(min_value=minimum, max_digits=12, decimal_places=2).clean(payload.get(key))
+    except ValidationError as exc:
+        raise ValueError(f'"{key}": {exc.messages[0]}') from exc
 
 
 def _get_product(product_id):
@@ -241,15 +242,19 @@ def me(request):
 # ---------------------------------------------------------------------------
 @require_GET
 def product_list(request):
-    qs = catalogue.filter_products(
-        q=request.GET.get('q', ''),
-        category=request.GET.get('category', ''),
-        min_price=request.GET.get('min_price'),
-        max_price=request.GET.get('max_price'),
-        seller=request.GET.get('seller', ''),
-        sort=request.GET.get('sort', 'newest'),
-        in_stock_only=request.GET.get('in_stock', '').lower() in ('1', 'true', 'yes'),
-    )
+    try:
+        qs = catalogue.filter_products(
+            q=request.GET.get('q', ''),
+            name_prefix=request.GET.get('name_prefix', ''),
+            category=request.GET.get('category', ''),
+            min_price=request.GET.get('min_price'),
+            max_price=request.GET.get('max_price'),
+            seller=request.GET.get('seller', ''),
+            sort=request.GET.get('sort', 'newest'),
+            in_stock_only=request.GET.get('in_stock', '').lower() in ('1', 'true', 'yes'),
+        )
+    except ValueError as exc:
+        return error_response(str(exc), 'validation_error', 400)
     if 'rating_average' not in qs.query.annotations:
         qs = qs.annotate(
             rating_average=Avg('reviews__rating'),
@@ -427,10 +432,14 @@ def order_create(request):
     cart = _cart_owner_cart(request)
     if cart is None or not cart.items.exists():
         return error_response('Your cart is empty.', 'empty_cart', 400)
-    required = ('full_name', 'phone', 'address', 'city')
-    missing = [field for field in required if not str(payload.get(field, '')).strip()]
-    if missing:
-        return error_response('Missing delivery fields.', 'validation_error', 400, {'missing': missing})
+    form = CheckoutForm({
+        'full_name': payload.get('full_name'),
+        'phone_number': payload.get('phone'),
+        'shipping_address': payload.get('address'),
+        'city': payload.get('city'),
+    })
+    if not form.is_valid():
+        return error_response('Invalid delivery fields.', 'validation_error', 400, form.errors.get_json_data())
     gateway = str(payload.get('gateway') or 'MOCK').upper()
     if gateway != Payment.Gateway.MOCK:
         return error_response(
@@ -442,10 +451,10 @@ def order_create(request):
         result = create_order(
             user=request.api_user,
             cart=cart,
-            full_name=payload['full_name'],
-            phone=payload['phone'],
-            address=payload['address'],
-            city=payload['city'],
+            full_name=form.cleaned_data['full_name'],
+            phone=form.cleaned_data['phone_number'],
+            address=form.cleaned_data['shipping_address'],
+            city=form.cleaned_data['city'],
             gateway=gateway,
             expected_total=payload.get('expected_total'),
         )
@@ -567,14 +576,10 @@ def order_dispute(request, order_id: int):
     description = str(payload.get('description') or '').strip()
     if len(description) < 10:
         return error_response('Describe the problem in at least 10 characters.', 'validation_error', 400)
-    if Dispute.objects.filter(order=order, status__in=('OPEN', 'UNDER_REVIEW')).exists():
-        return error_response('There is already an open dispute for this order.', 'duplicate_dispute', 409)
-    dispute = Dispute.objects.create(
-        order=order,
-        raised_by=request.api_user,
-        reason=reason,
-        description=description,
-    )
+    try:
+        dispute = create_dispute(order, customer=request.api_user, reason=reason, description=description)
+    except OrderError as exc:
+        return error_response(exc.message, exc.code, 409)
     return ok(
         {
             'id': dispute.pk,
@@ -703,6 +708,9 @@ def seller_product_create(request):
         price = _decimal_field(payload, 'price')
         category_id = _int_field(payload, 'category_id', minimum=1)
         stock = _int_field(payload, 'stock_quantity', minimum=0, maximum=1_000_000)
+        threshold = _int_field(payload, 'low_stock_threshold', minimum=0, maximum=10_000) if 'low_stock_threshold' in payload else 5
+        if len(name) > 200:
+            raise ValueError('"name" must be at most 200 characters.')
     except ValueError as exc:
         return error_response(str(exc), 'validation_error', 400)
     category = Category.objects.filter(pk=category_id, is_active=True).first()
@@ -716,7 +724,7 @@ def seller_product_create(request):
             name=name,
             description=description,
             price=price,
-            low_stock_threshold=int(payload.get('low_stock_threshold') or 5),
+            low_stock_threshold=threshold,
         )
         Inventory.objects.create(product=product, stock_quantity=stock)
         if image_url:
@@ -748,6 +756,8 @@ def seller_product_detail(request, product_id: int):
             name = str(payload['name']).strip()
             if len(name) < 3:
                 raise ValueError('"name" must be at least 3 characters.')
+            if len(name) > 200:
+                raise ValueError('"name" must be at most 200 characters.')
             product.name = name
         if 'description' in payload:
             description = str(payload['description']).strip()
@@ -762,7 +772,9 @@ def seller_product_detail(request, product_id: int):
                 raise ValueError('Category not found.')
             product.category = category
         if 'is_active' in payload:
-            product.is_active = bool(payload['is_active'])
+            if not isinstance(payload['is_active'], bool):
+                raise ValueError('"is_active" must be a boolean.')
+            product.is_active = payload['is_active']
         if 'low_stock_threshold' in payload:
             product.low_stock_threshold = _int_field(payload, 'low_stock_threshold', minimum=0, maximum=10_000)
         if 'stock_quantity' in payload:
@@ -1100,8 +1112,15 @@ def report_revenue(request):
     period = request.GET.get('period', 'month').lower()
     if period not in ('day', 'week', 'month', 'year'):
         return error_response('period must be day, week, month or year.', 'validation_error', 400)
-    start = parse_date(request.GET.get('from', '')) if request.GET.get('from') else None
-    end = parse_date(request.GET.get('to', '')) if request.GET.get('to') else None
+    try:
+        start = parse_date(request.GET.get('from', '')) if request.GET.get('from') else None
+        end = parse_date(request.GET.get('to', '')) if request.GET.get('to') else None
+    except ValueError:
+        return error_response('Dates must be valid ISO dates (YYYY-MM-DD).', 'validation_error', 400)
+    if (request.GET.get('from') and start is None) or (request.GET.get('to') and end is None):
+        return error_response('Dates must be valid ISO dates (YYYY-MM-DD).', 'validation_error', 400)
+    if start and end and start > end:
+        return error_response('"from" must not be after "to".', 'validation_error', 400)
     rows = reports.revenue_per_period(period, start=start, end=end)
     return ok(_decimal_rows(rows))
 

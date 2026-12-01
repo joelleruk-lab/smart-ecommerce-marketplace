@@ -56,7 +56,7 @@ from .services.cart import (
     update_item,
 )
 from .services.checkout import CheckoutError, cart_has_stock_conflict, create_order
-from .services.orders import OrderError, cancel_order, transition_order
+from .services.orders import OrderError, cancel_order, create_dispute, transition_order
 from .services.payments import PaymentError, process_mock_payment
 
 
@@ -67,15 +67,19 @@ PAGE_SIZE = 12
 # Shared helpers
 # ---------------------------------------------------------------------------
 def _catalogue_queryset(request):
-    return catalogue.filter_products(
-        q=request.GET.get('q', ''),
-        category=request.GET.get('category', ''),
-        min_price=request.GET.get('min_price'),
-        max_price=request.GET.get('max_price'),
-        seller=request.GET.get('seller', ''),
-        sort=request.GET.get('sort', 'newest'),
-        in_stock_only=request.GET.get('in_stock', '').lower() in ('1', 'on', 'true'),
-    )
+    try:
+        return catalogue.filter_products(
+            q=request.GET.get('q', ''),
+            category=request.GET.get('category', ''),
+            min_price=request.GET.get('min_price'),
+            max_price=request.GET.get('max_price'),
+            seller=request.GET.get('seller', ''),
+            sort=request.GET.get('sort', 'newest'),
+            in_stock_only=request.GET.get('in_stock', '').lower() in ('1', 'on', 'true'),
+        )
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return catalogue.available_products().none()
 
 
 def _categories():
@@ -325,7 +329,7 @@ def cart_view(request):
     })
 
 
-@login_required
+@role_required('CUSTOMER')
 @require_http_methods(['GET', 'POST'])
 def checkout(request):
     cart = get_cart(request)
@@ -441,11 +445,11 @@ def order_detail(request, order_id):
     return render(request, 'store/order_detail.html', {
         'order': order,
         'items': items,
-        'payment': getattr(order, 'payment', None),
+        'payment': None if is_seller_view else getattr(order, 'payment', None),
         'shipment': getattr(order, 'shipment', None),
         'timeline': _order_timeline(order),
         'status_events': order.status_events.all(),
-        'disputes': order.disputes.all(),
+        'disputes': [] if is_seller_view else order.disputes.all(),
         'open_dispute': open_dispute,
         'can_dispute': can_dispute,
         'dispute_form': DisputeForm(),
@@ -479,15 +483,14 @@ def order_dispute(request, order_id):
     if not form.is_valid():
         messages.error(request, 'Please choose a reason and describe the problem in at least 10 characters.')
         return redirect('order_detail', order_id=order.pk)
-    if Dispute.objects.filter(order=order, status__in=('OPEN', 'UNDER_REVIEW')).exists():
-        messages.error(request, 'There is already an open dispute for this order.')
+    try:
+        create_dispute(
+            order, customer=request.user, reason=form.cleaned_data['reason'],
+            description=form.cleaned_data['description'],
+        )
+    except OrderError as exc:
+        messages.error(request, exc.message)
         return redirect('order_detail', order_id=order.pk)
-    Dispute.objects.create(
-        order=order,
-        raised_by=request.user,
-        reason=form.cleaned_data['reason'],
-        description=form.cleaned_data['description'],
-    )
     messages.success(request, 'Your dispute has been opened. An administrator will review it.')
     return redirect('order_detail', order_id=order.pk)
 
@@ -611,7 +614,7 @@ def seller_product_create(request):
             'orders': Order.objects.filter(items__seller=seller).distinct()[:8],
             'summary': reports.seller_summary(seller),
             'form': form,
-            'low_stock': reports.low_stock(limit=100),
+            'low_stock': [row for row in reports.low_stock(limit=100) if row['seller'] == seller.store_name],
         })
     with transaction.atomic():
         product = form.save(commit=False)

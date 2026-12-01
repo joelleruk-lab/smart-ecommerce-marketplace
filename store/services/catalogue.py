@@ -5,9 +5,10 @@ Filters map to the indexes declared on ``Product``:
 * ``category`` + ``price`` -> ``product_cat_price_idx``
 * ``price``               -> ``product_price_idx``
 * ``seller`` + active     -> ``product_seller_active_idx``
-* keyword on name         -> ``product_name_idx`` (prefix search)
+* name ordering/prefix    -> ``product_name_idx`` where supported
 
-Keyword matching uses ``icontains`` for portability across SQLite/PostgreSQL;
+Keyword matching uses ``icontains`` for portability across SQLite/PostgreSQL/MySQL;
+its leading wildcard generally prevents use of a normal B-tree name index.
 on PostgreSQL the same code path works, and a GIN/trigram index can be added
 later without changing callers.
 """
@@ -58,16 +59,17 @@ def parse_price(value) -> Decimal | None:
         return None
     try:
         parsed = Decimal(str(value))
-    except (InvalidOperation, TypeError, ValueError):
-        return None
-    if parsed < 0:
-        return None
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ValueError('Enter a valid non-negative price.') from exc
+    if not parsed.is_finite() or parsed < 0:
+        raise ValueError('Enter a valid non-negative price.')
     return parsed
 
 
 def filter_products(
     *,
     q: str = '',
+    name_prefix: str = '',
     category: str = '',
     min_price=None,
     max_price=None,
@@ -84,6 +86,9 @@ def filter_products(
             | Q(category__name__icontains=keyword)
             | Q(seller__store_name__icontains=keyword)
         )
+    prefix = (name_prefix or '').strip()
+    if prefix:
+        products = products.filter(name__istartswith=prefix)
 
     category_value = (category or '').strip()
     if category_value:

@@ -226,6 +226,7 @@ def order_payload(order: Order, *, detail: bool = False, seller_id: int | None =
         cargo['subtotal'] = money(seller_total)
         cargo['shipping_fee'] = '0.00'
         cargo['total'] = money(seller_total)
+        cargo['payment'] = None
     if detail:
         cargo['shipping'] = {
             'full_name': order.shipping_full_name,
@@ -244,17 +245,18 @@ def order_payload(order: Order, *, detail: bool = False, seller_id: int | None =
             }
             for event in order.status_events.all()
         ]
-        cargo['disputes'] = [
-            {
-                'id': dispute.pk,
-                'reason': dispute.reason,
-                'status': dispute.status,
-                'description': dispute.description,
-                'resolution_note': dispute.resolution_note,
-                'created_at': iso(dispute.created_at),
-            }
-            for dispute in order.disputes.all()
-        ]
+        if seller_id is None:
+            cargo['disputes'] = [
+                {
+                    'id': dispute.pk,
+                    'reason': dispute.reason,
+                    'status': dispute.status,
+                    'description': dispute.description,
+                    'resolution_note': dispute.resolution_note,
+                    'created_at': iso(dispute.created_at),
+                }
+                for dispute in order.disputes.all()
+            ]
     return cargo
 
 

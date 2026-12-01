@@ -7,6 +7,7 @@ and cancelled orders are excluded.  All aggregations use the historical
 
 from __future__ import annotations
 
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -68,9 +69,11 @@ def revenue_per_period(period: str = 'month', start=None, end=None):
     trunc = TRUNCS.get(period, TruncMonth)
     orders = revenue_orders()
     if start:
-        orders = orders.filter(created_at__gte=start)
-    if end:
-        orders = orders.filter(created_at__lte=end)
+        start_time = timezone.make_aware(datetime.combine(start, time.min))
+        orders = orders.filter(created_at__gte=start_time)
+    if end and end < date.max:
+        end_time = timezone.make_aware(datetime.combine(end + timedelta(days=1), time.min))
+        orders = orders.filter(created_at__lt=end_time)
     rows = (
         orders.annotate(bucket=trunc('created_at'))
         .values('bucket')
