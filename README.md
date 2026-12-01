@@ -1,7 +1,7 @@
 # Rukomeza Market
 
 A complete multi-vendor e-commerce marketplace built with **Django 6.1**,
-**PostgreSQL/SQLite**, server-rendered templates and a documented **JSON REST API**.
+**MySQL/MariaDB, PostgreSQL and SQLite**, server-rendered templates and a documented **JSON REST API**.
 Customers browse and buy from independent sellers, sellers manage their own
 catalogue and stock, and administrators oversee sellers, orders, disputes and
 reports.
@@ -12,7 +12,6 @@ Cancelled — with concurrency-safe inventory, immutable price snapshots and a
 working mock payment flow.
 
 **Source code:** <https://github.com/joelleruk-lab/smart-ecommerce-marketplace>
-**One-click deploy:** <https://render.com/deploy?repo=https://github.com/joelleruk-lab/smart-ecommerce-marketplace>
 
 ---
 
@@ -53,7 +52,7 @@ working mock payment flow.
 - Controlled order-status state machine with audit events.
 - Opaque bearer tokens for the API, stored as SHA-256 hashes.
 - Role-based access control at view, API and object level.
-- 58 automated tests, including a threaded overselling test.
+- Automated tests, including a threaded overselling test.
 
 ---
 
@@ -62,22 +61,16 @@ working mock payment flow.
 | Layer | Choice |
 |---|---|
 | Back-end | Python 3.13/3.14, Django 6.1 |
-| Database | PostgreSQL in production, SQLite locally |
+| Database | MySQL/MariaDB on cPanel, SQLite locally; PostgreSQL also supported |
 | Front-end | Django templates, custom responsive CSS, vanilla JS, Chart.js |
 | API | JSON REST under `/api/v1/`, OpenAPI 3.1 spec |
 | Auth | Sessions for HTML, hashed bearer tokens for the API |
 | Payments | Documented mock gateway (success/failure) with signed webhook |
-| Deployment | Render blueprint, Gunicorn, WhiteNoise, Docker, Neon-ready |
+| Deployment | cPanel Passenger/WSGI, WhiteNoise |
 
 ---
 
 ## Quick start
-
-### Windows — double-click
-
-After the one-time setup below, just double-click **`run_local.bat`**. It
-migrates, seeds the demo data, starts the server and opens
-<http://127.0.0.1:8000/>.
 
 ### Manual setup
 
@@ -92,13 +85,13 @@ source venv/bin/activate
 # 2. Install dependencies
 pip install -r requirements.txt
 
-# 3. Configure (optional locally; defaults use SQLite)
-copy .env.example .env      # Windows
-# cp .env.example .env      # Linux/macOS
+# 3. Local development defaults to SQLite.
+# Set environment variables explicitly if overriding the defaults;
+# .env files are not loaded automatically.
 
 # 4. Migrate and seed the demo marketplace
 python manage.py migrate
-python manage.py seed_demo
+python manage.py seeddemodata
 
 # 5. Run
 python manage.py runserver
@@ -107,7 +100,7 @@ python manage.py runserver
 Open <http://127.0.0.1:8000/>. A detailed French guide is available in
 [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md).
 
-### Demo accounts (created by `seed_demo`)
+### Demo accounts (created by `seeddemodata` / `seed_demo`)
 
 | Role | Login | Password |
 |---|---|---|
@@ -116,11 +109,12 @@ Open <http://127.0.0.1:8000/>. A detailed French guide is available in
 | Seller | `greenbasket@example.com` | `Seller#2026` |
 | Pending seller (for approval demo) | `kikuubo@example.com` | `Seller#2026` |
 
-Change these passwords before using the project outside marking.
+These publicly known accounts are for disposable, non-public test databases
+only. Do not seed a live marketplace.
 
 ### Seed data
 
-`python manage.py seed_demo` creates (idempotently):
+`python manage.py seeddemodata` (an alias for `seed_demo`) creates:
 
 - 7 categories
 - 9 sellers (8 approved + 1 pending application)
@@ -131,8 +125,9 @@ Change these passwords before using the project outside marking.
 - 30 verified reviews
 - payments, shipments, status history, 3 disputes, carts and low-stock alerts
 
-Use `--reset` to wipe marketplace data and reseed, or `--force` to reseed without
-deleting users.
+The command skips when products exist. `--reset` deletes marketplace data and
+non-superusers; `--force` modifies existing data and may promote an existing
+`admin` account. Use these options only on disposable databases.
 
 ---
 
@@ -165,7 +160,7 @@ store/
   views.py               storefront, seller studio, admin dashboard
   forms.py               validation
   permissions.py         role decorators
-  tests.py               58 automated tests
+  tests.py               automated tests
   templates/store/       all pages
 web/                     CSS, JS, images (incl. generated product art)
 docs/                    ERD, report, OpenAPI, Postman, deployment, payments
@@ -206,18 +201,18 @@ scripts/                 ERD/Postman generators, smoke tests
   tokens and are CSRF-exempt only because they do not use cookies.
 - Object-level checks prevent sellers from reading or editing other sellers'
   products and orders.
-- Secrets are read from environment variables. `.env` is git-ignored; only
-  `.env.example` is committed.
+- Secrets are read from environment variables. `.env` is git-ignored and is
+  not automatically loaded; `.env.example` documents the variables.
 - Production settings enable secure cookies, HSTS, HTTPS redirect and nosniff;
   set `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS` and
-  `DATABASE_URL` in the hosting dashboard.
+  the MySQL `DB_*` settings in the hosting dashboard.
 
 ## Known scope boundaries
 
 - The payment integration is a documented mock gateway (allowed by the brief).
   `docs/PAYMENTS.md` explains how to swap in Stripe/Paystack/Flutterwave test keys.
 - Media files use local storage by default; `ProductImage.external_url` supports
-  Cloudinary/R2 URLs, and a Render disk can persist uploads.
+  Cloudinary/R2 URLs. Configure a persistent writable directory on the host.
 - Multi-vendor orders are shipped as one fulfilment; a production system might
   split shipments per seller.
 - Email is sent to the console backend; configure SMTP for production.

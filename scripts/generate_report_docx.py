@@ -256,9 +256,9 @@ def build_cover(document):
 
     details = [
         ('Student', 'Joelle Rukomeza'),
-        ('Stack', 'Django 6.1, PostgreSQL / SQLite, HTML/CSS/JS, Chart.js, Gunicorn, Render'),
+        ('Stack', 'Django 6.1, MySQL/MariaDB / SQLite, HTML/CSS/JS, Chart.js, Passenger'),
         ('Repository', 'smart-ecommerce-marketplace'),
-        ('Live URL', 'https://[your-service].onrender.com  (see Section 11)'),
+        ('Live URL', 'Not yet verified (see Section 11)'),
         ('Date', 'November 2026'),
     ]
     table = document.add_table(rows=0, cols=2)
@@ -308,7 +308,7 @@ def build_document():
     properties.title = 'Rukomeza Market - Project Report'
     properties.author = 'Joelle Rukomeza'
     properties.subject = 'Smart E-Commerce Marketplace'
-    properties.keywords = 'Django, marketplace, PostgreSQL, concurrency, price snapshot, mock payment'
+    properties.keywords = 'Django, marketplace, MySQL, concurrency, price snapshot, mock payment'
 
     build_cover(document)
 

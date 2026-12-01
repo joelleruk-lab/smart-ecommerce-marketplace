@@ -27,23 +27,6 @@ Les tâches VS Code sont déjà prêtes :
 Si VS Code demande d’installer l’extension Python, acceptez
 `ms-python.python` (voir `.vscode/extensions.json`).
 
-## Méthode la plus simple : double-clic
-
-1. Ouvrez l’Explorateur de fichiers.
-2. Allez dans :
-   `C:\Users\HP\smart-ecommerce-marketplace`
-3. Double-cliquez sur **`run_local.bat`**.
-
-Le script applique les migrations, vérifie les données de démonstration, démarre
-le serveur et ouvre automatiquement votre navigateur sur :
-
-**http://127.0.0.1:8000/**
-
-Pour arrêter : appuyez sur `Ctrl+C` dans la fenêtre noire.
-
-> Le script utilise l’environnement virtuel déjà présent dans `venv/`.
-> Aucune installation supplémentaire n’est nécessaire sur cette machine.
-
 ## Méthode manuelle (PowerShell)
 
 Ouvrez PowerShell (touche Windows, tapez `PowerShell`, Entrée), puis :
@@ -135,8 +118,7 @@ Cela supprime les commandes/produits de démonstration et les recrée proprement
 ## Pour la version en ligne (URL publique HTTPS)
 
 L’adresse `127.0.0.1` est **locale** : elle fonctionne uniquement sur votre
-machine. Pour une URL publique accessible par le correcteur, déployez sur Render :
-
-<https://render.com/deploy?repo=https://github.com/joelleruk-lab/smart-ecommerce-marketplace>
+machine. Pour une URL publique HTTPS, consultez le
+[guide de déploiement cPanel](DEPLOYMENT.md).
 
 Le guide complet est dans [DEPLOYMENT.md](DEPLOYMENT.md).
