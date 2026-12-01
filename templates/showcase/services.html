@@ -1,0 +1,394 @@
+<!--
+Author: W3layouts
+Author URL: http://w3layouts.com
+-->
+<!doctype html>
+<html lang="en">
+
+<head>
+    {% load static %}
+    <!-- Required meta tags -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>Rukomeza Marketplace - Services & Categories | Kampala, Uganda</title>
+    <!--/google-fonts -->
+    <link href="//fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,700;1,400;1,600&display=swap" rel="stylesheet">
+    <!--//google-fonts -->
+    <!-- Template CSS -->
+    <link rel="stylesheet" href="{% static 'showcase/assets/css/style-starter.css' %}">
+    <link rel="stylesheet" href="{% static 'showcase/assets/css/showcase-ext.css' %}">
+</head>
+
+<body>
+    <!--/Header-->
+    <header id="site-header" class="fixed-top">
+        <div class="container">
+            <nav class="navbar navbar-expand-lg navbar-light stroke py-lg-0">
+                <h1><a class="navbar-brand pe-xl-5 pe-lg-4" href="{% url 'home' %}">
+                        <span class="sublog">Rukomeza</span>Market
+                    </a></h1>
+                <button class="navbar-toggler collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#navbarScroll" aria-controls="navbarScroll" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon fa icon-expand fa-bars"></span>
+                    <span class="navbar-toggler-icon fa icon-close fa-times"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarScroll">
+                    <ul class="navbar-nav me-lg-auto my-2 my-lg-0 navbar-nav-scroll">
+                        <li class="nav-item">
+                            <a class="nav-link" aria-current="page" href="{% url 'home' %}">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'about' %}">About</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" href="{% url 'services' %}">Services</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'shop' %}">Shop</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'contact' %}">Contact</a>
+                        </li>
+                    </ul>
+                    {% include 'showcase/_nav_actions.html' %}
+
+                    <!-- search popup -->
+                    <div id="search" class="w3lpop-overlay">
+                        <div class="w3lpopup">
+                            <form action="index.html" method="GET" class="d-sm-flex">
+                                <input class="form-control me-2" type="search" name="q" placeholder="Search clothes, hardware, food..." aria-label="Search" required="">
+                                <button class="btn btn-style btn-primary" type="submit">Search</button>
+                                <a class="close" href="#formsearch">&times;</a>
+                            </form>
+                        </div>
+                    </div>
+                    <!-- /search popup -->
+                </div>
+                <!-- toggle switch for light and dark theme -->
+                <div class="mobile-position">
+                    <nav class="navigation">
+                        <div class="theme-switch-wrapper">
+                            <label class="theme-switch" for="checkbox">
+                                <input type="checkbox" id="checkbox">
+                                <div class="mode-container">
+                                    <i class="gg-sun"></i>
+                                    <i class="gg-moon"></i>
+                                </div>
+                            </label>
+                        </div>
+                    </nav>
+                </div>
+                <!-- //toggle switch for light and dark theme -->
+            </nav>
+        </div>
+    </header>
+    <!--//Header-->
+
+    <!-- breadcrumb -->
+    <section class="w3l-about-breadcrumb">
+        <div class="breadcrumb-bg breadcrumb-bg-about">
+            <div class="container py-lg-5 py-sm-4">
+                <div class="w3breadcrumb-gids text-center">
+                    <div class="w3breadcrumb-info mt-5">
+                        <h2 class="w3ltop-title pt-4">Marketplace Services & Departments</h2>
+                        <ul class="breadcrumbs-custom-path">
+                            <li><a href="{% url 'home' %}">Home</a></li>
+                            <li class="active"><span class="fas fa-angle-double-right mx-2"></span> Services </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--//breadcrumb-->
+
+    <!--/services-->
+    <section class="w3l-services2" id="services">
+        <div id="cwp23-block" class="py-5">
+            <div class="container py-lg-5">
+                <div class="row cwp23-content mb-lg-5 mb-4">
+                    <div class="col-lg-6 cwp23-img">
+                        <h6 class="title-subhny mb-2">What We Do?</h6>
+                        <h3 class="title-w3l mb-4">Connect, trade, and manage your multi-vendor storefront seamlessly!
+                        </h3>
+                    </div>
+                    <div class="col-lg-6 cwp23-text mt-lg-0 mt-5 ps-lg-5">
+                        <p class="mb-4">Rukomeza Marketplace provides a comprehensive multi-vendor platform in Kampala. We empower independent vendors to showcase their inventories—ranging from fashion and hardware to food and electronics—directly to eager buyers.
+                        </p>
+                        <p class="mb-4">With a robust normalized 3NF database structure and secure administrative controls via Django Jazzmin, every transaction, product listing, and customer order is handled reliably.
+                        </p>
+                    </div>
+                </div>
+                <div class="row cwp23-content">
+                    <div class="col-lg-6 cwp23-img">
+                        <div class="w3l-market-seo-img">
+                            <img src="{% static 'showcase/assets/images/mac-business.png' %}" alt="business" class="img-fluid">
+                        </div>
+                    </div>
+                    <div class="col-lg-6 cwp23-text mt-lg-0 mt-5 ps-lg-5">
+                        <h6 class="title-subhny mb-2">What We Offer</h6>
+                        <h3 class="title-w3l mb-4">The ultimate e-commerce trading platform for Uganda
+                        </h3>
+                        <p class="mb-4">Enjoy powerful multi-criteria keyword search, distinct customer and seller profiles, snapshot pricing integrity on orders, and dedicated local support across Kampala.
+                        </p>
+                        <div class="w3l-buttons mt-sm-5 mt-4">
+                            <a class="btn btn-primary btn-style me-2" href="{% url 'shop' %}">Explore Store </a>
+                            <a class="btn btn-outline-primary btn-style mr-2" href="{% url 'contact' %}"> Contact Us </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--//services-->
+
+    <!-- features section -->
+    <section class="w3l-features w3l-passion-mid-sec py-5" id="features">
+        <div class="container py-lg-5 py-md-4 py-2">
+            <div class="main-cont-wthree-2 align-items-center text-left">
+                <div class="row align-items-center">
+                    <div class="col-lg-3 col-md-6">
+                        <div class="grids-1 box-wrap">
+                            <div class="icon">
+                                <i class="fas fa-store"></i>
+                            </div>
+                            <h4><a href="{% url 'shop' %}" class="title-head mb-3">Multi-Vendor Stores</a></h4>
+                            <p class="text-para">Independent seller profiles with custom logos, descriptions, and isolated inventory management. </p>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mt-md-0 mt-5">
+                        <div class="grids-1 box-wrap">
+                            <div class="icon">
+                                <i class="fas fa-search"></i>
+                            </div>
+                            <h4><a href="{% url 'shop' %}" class="title-head mb-3">Multicriteria Search</a></h4>
+                            <p class="text-para">Instant keyword and category filtering to find clothes, hardware, and food easily.</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mt-lg-0 mt-5">
+                        <div class="grids-1 box-wrap">
+                            <div class="icon">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <h4><a href="{% url 'shop' %}" class="title-head mb-3">Secure 3NF Database
+                                </a></h4>
+                            <p class="text-para">Robust relational integrity with snapshot pricing on orders and secure payments. </p>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 mt-md-0 mt-5">
+                        <div class="grids-1 box-wrap">
+                            <div class="icon">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <h4><a href="{% url 'contact' %}" class="title-head mb-3">Dedicated Kampala Support</a></h4>
+                            <p class="text-para">Reliable customer service and vendor assistance based locally in Kampala, Uganda. </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--//features section -->
+
+    <!--/w3l-services-->
+    <section class="w3l-services py-5" id="services-list">
+        <div class="container py-md-5 py-3 pb-4">
+            <div class="title-content mb-5 text-center">
+                <h6 class="title-subhny mb-2">Departments</h6>
+                <h3 class="title-w3l mb-4">Explore Our Product Categories</h3>
+            </div>
+            <div class="row about-cols">
+                <div class="col-lg-4 col-md-6 mt-md-0 mt-3">
+                    <div class="about-col">
+                        <div class="icon"><i class="fas fa-tshirt"></i></div>
+                        <h4 class="title"><a href="{% url 'shop' %}">Clothing & Shoes (Habits)</a></h4>
+                        <p>Trendy apparel for men, women, and kids, including shirts, pants, dresses, sneakers, and sandals.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6 mt-md-0 mt-3">
+                    <div class="about-col">
+                        <div class="icon"><i class="fas fa-tools"></i></div>
+                        <h4 class="title"><a href="{% url 'shop' %}">Hardware (Quincaillerie)</a></h4>
+                        <p>Reliable building tools, home improvement equipment, and construction hardware items.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6 mt-md-0 mt-3">
+                    <div class="about-col">
+                        <div class="icon"><i class="fas fa-utensils"></i></div>
+                        <h4 class="title"><a href="{% url 'shop' %}">Food & Groceries</a></h4>
+                        <p>Fresh daily foods, local snacks, and quality grocery items delivered right to your doorstep.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-md-6 mt-md-0 mt-3">
+                    <div class="about-col">
+                        <div class="icon"><i class="fas fa-laptop"></i></div>
+                        <h4 class="title"><a href="{% url 'shop' %}">Electronics & Tech</a></h4>
+                        <p>Smartphones, laptops, accessories, home appliances, and modern tech gadgets.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6 mt-md-0 mt-3">
+                    <div class="about-col">
+                        <div class="icon"><i class="fas fa-spray-can"></i></div>
+                        <h4 class="title"><a href="{% url 'shop' %}">Parfums & Beauty</a></h4>
+                        <p>Exquisite fragrances, eau de parfum, gift sets, skincare, and beauty products.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6 mt-md-0 mt-3">
+                    <div class="about-col">
+                        <div class="icon"><i class="fas fa-puzzle-piece"></i></div>
+                        <h4 class="title"><a href="{% url 'shop' %}">Toys & Leisure</a></h4>
+                        <p>Children's educational toys, puzzles, board games, and sports equipment.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--//w3l-services-->
+
+    <!-- footer -->
+    <section class="w3l-footer-29-main">
+        <div class="footer-29 py-5">
+            <div class="container py-lg-4">
+                <div class="row footer-top-29">
+                    <div class="col-lg-4 col-md-6 footer-list-29 footer-1 pe-lg-5">
+                        <div class="footer-logo mb-4">
+                            <h2><a class="navbar-brand" href="{% url 'home' %}">
+                                    <span class="sublog">Rukomeza</span>Market
+                                </a></h2>
+                        </div>
+                        <p>Kampala’s premier multi-vendor e-commerce platform connecting buyers and sellers with quality clothing, hardware, groceries, and electronics.
+                        </p>
+                        <div class="w3l-two-buttons mt-4">
+                            <a href="{% url 'shop' %}" class="btn btn-primary btn-style"> Visit Marketplace </a>
+                        </div>
+                        <div class="main-social-footer-29 mt-5">
+                            <a href="#facebook" class="facebook"><span class="fab fa-facebook-f"></span></a>
+                            <a href="#twitter" class="twitter"><span class="fab fa-twitter"></span></a>
+                            <a href="#instagram" class="instagram"><span class="fab fa-instagram"></span></a>
+                            <a href="#linkedin" class="linkedin"><span class="fab fa-linkedin-in"></span></a>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-6 footer-list-29 footer-2 mt-sm-0 mt-5">
+                        <ul>
+                            <h6 class="footer-title-29">Links</h6>
+                            <li><a href="{% url 'about' %}">About Us</a></li>
+                            <li><a href="{% url 'shop' %}">Shop Catalog</a></li>
+                            <li><a href="{% url 'services' %}">Services</a></li>
+                            <li><a href="{% url 'contact' %}">Contact Us</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-6 footer-list-29 footer-3 mt-lg-0 mt-5">
+                        <h6 class="footer-title-29">Categories</h6>
+                        <ul>
+                            <li><a href="{% url 'shop' %}">Clothing & Shoes</a></li>
+                            <li><a href="{% url 'shop' %}">Hardware & Tools</a></li>
+                            <li><a href="{% url 'shop' %}">Food & Groceries</a></li>
+                            <li><a href="{% url 'shop' %}">Electronics & Tech</a></li>
+                            <li><a href="{% url 'shop' %}">Parfums & Beauty</a></li>
+                            <li><a href="{% url 'shop' %}">Multi-Vendor Store</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-6  footer-list-29 footer-4 mt-lg-0 mt-5">
+                        <h6 class="footer-title-29">More Info</h6>
+                        <ul>
+                            <li><a href="#seo">Search Optimization</a></li>
+                            <li><a href="#traning">Django Development</a></li>
+                            <li><a href="#hack">Growth Strategy</a></li>
+                            <li><a href="#studio">Kampala Hub</a></li>
+                            <li><a href="#branding">Branding</a></li>
+                            <li><a href="#experts">Vendor Support</a></li>
+                            <li><a href="#marketplace">Lead Generation</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-6  footer-list-29 footer-4 mt-lg-0 mt-5">
+                        <h6 class="footer-title-29">Support</h6>
+                        <ul>
+                            <li><a href="#awards">Academic Excellence</a></li>
+                            <li><a href="#secutiry">Secure Database</a></li>
+                            <li><a href="#proj">Products</a></li>
+                            <li><a href="#efaq">FAQ</a></li>
+                            <li><a href="#help">Help</a></li>
+                            <li><a href="#mail">Mail Us</a></li>
+                            <li><a href="#terms">Terms</a></li>
+                            <li><a href="#policy">Privacy Policy</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- copyright -->
+        <section class="w3l-copyright text-center">
+            <div class="container">
+                <p class="copy-footer-29">&copy; 2026 Rukomeza Marketplace. All rights reserved | Designed in Kampala, Uganda</p>
+            </div>
+
+            <!-- move top -->
+            <button onclick="topFunction()" id="movetop" title="Go to top">
+                <span class="fas fa-arrow-up"></span>
+            </button>
+            <script>
+                window.onscroll = function() {
+                    scrollFunction()
+                };
+
+                function scrollFunction() {
+                    if (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) {
+                        document.getElementById("movetop").style.display = "block";
+                    } else {
+                        document.getElementById("movetop").style.display = "none";
+                    }
+                }
+
+                function topFunction() {
+                    document.body.scrollTop = 0;
+                    document.documentElement.scrollTop = 0;
+                }
+            </script>
+            <!-- /move top -->
+        </section>
+        <!-- //copyright -->
+    </section>
+    <!-- //footer -->
+
+    <!-- Js scripts -->
+    <script src="{% static 'showcase/assets/js/jquery-3.3.1.min.js' %}"></script>
+    <script src="{% static 'showcase/assets/js/theme-change.js' %}"></script>
+    
+    <script>
+        $(window).on("scroll", function() {
+            var scroll = $(window).scrollTop();
+            if (scroll >= 80) {
+                $("#site-header").addClass("nav-fixed");
+            } else {
+                $("#site-header").removeClass("nav-fixed");
+            }
+        });
+
+        $(".navbar-toggler").on("click", function() {
+            $("header").toggleClass("active");
+        });
+        $(document).on("ready", function() {
+            if ($(window).width() > 991) {
+                $("header").removeClass("active");
+            }
+            $(window).on("resize", function() {
+                if ($(window).width() > 991) {
+                    $("header").removeClass("active");
+                }
+            });
+        });
+    </script>
+
+    <script src="{% static 'showcase/assets/js/bootstrap.min.js' %}"></script>
+</body>
+
+</html>

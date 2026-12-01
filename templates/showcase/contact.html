@@ -1,0 +1,319 @@
+<!--
+Author: W3layouts
+Author URL: http://w3layouts.com
+-->
+<!doctype html>
+<html lang="en">
+
+<head>
+    {% load static %}
+    <!-- Required meta tags -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>Rukomeza Marketplace - Contact Us | Kampala, Uganda</title>
+    <!--/google-fonts -->
+    <link href="//fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,700;1,400;1,600&display=swap" rel="stylesheet">
+    <!--//google-fonts -->
+    <!-- Template CSS -->
+    <link rel="stylesheet" href="{% static 'showcase/assets/css/style-starter.css' %}">
+    <link rel="stylesheet" href="{% static 'showcase/assets/css/showcase-ext.css' %}">
+</head>
+
+<body>
+    <!--/Header-->
+    <header id="site-header" class="fixed-top">
+        <div class="container">
+            <nav class="navbar navbar-expand-lg navbar-light stroke py-lg-0">
+                <h1><a class="navbar-brand pe-xl-5 pe-lg-4" href="{% url 'home' %}">
+                        <span class="sublog">Rukomeza</span>Market
+                    </a></h1>
+                <button class="navbar-toggler collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#navbarScroll" aria-controls="navbarScroll" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon fa icon-expand fa-bars"></span>
+                    <span class="navbar-toggler-icon fa icon-close fa-times"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarScroll">
+                    <ul class="navbar-nav me-lg-auto my-2 my-lg-0 navbar-nav-scroll">
+                        <li class="nav-item">
+                            <a class="nav-link" aria-current="page" href="{% url 'home' %}">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'about' %}">About</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" href="{% url 'contact' %}">Contact</a>
+                        </li>
+                    </ul>
+                    {% include 'showcase/_nav_actions.html' %}
+
+                    <!-- search popup -->
+                    <div id="search" class="w3lpop-overlay">
+                        <div class="w3lpopup">
+                            <form action="{% url 'shop' %}" method="GET" class="d-sm-flex">
+                                <input class="form-control me-2" type="search" name="q" placeholder="Search clothes, hardware, food..." aria-label="Search" required="">
+                                <button class="btn btn-style btn-primary" type="submit">Search</button>
+                                <a class="close" href="#formsearch">&times;</a>
+                            </form>
+                        </div>
+                    </div>
+                    <!-- /search popup -->
+                </div>
+                <!-- toggle switch for light and dark theme -->
+                <div class="mobile-position">
+                    <nav class="navigation">
+                        <div class="theme-switch-wrapper">
+                            <label class="theme-switch" for="checkbox">
+                                <input type="checkbox" id="checkbox">
+                                <div class="mode-container">
+                                    <i class="gg-sun"></i>
+                                    <i class="gg-moon"></i>
+                                </div>
+                            </label>
+                        </div>
+                    </nav>
+                </div>
+                <!-- //toggle switch for light and dark theme -->
+            </nav>
+        </div>
+    </header>
+    <!--//Header-->
+
+    <!-- breadcrumb -->
+    <section class="w3l-about-breadcrumb">
+        <div class="breadcrumb-bg breadcrumb-bg-about">
+            <div class="container py-lg-5 py-sm-4">
+                <div class="w3breadcrumb-gids text-center">
+                    <div class="w3breadcrumb-info mt-5">
+                        <h2 class="w3ltop-title pt-4">Contact Our Team</h2>
+                        <ul class="breadcrumbs-custom-path">
+                            <li><a href="{% url 'home' %}">Home</a></li>
+                            <li class="active"><span class="fas fa-angle-double-right mx-2"></span> Contact Us</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--//breadcrumb-->
+
+    <!-- contact1 -->
+    <section class="w3l-contact-1 py-5" id="contact">
+        <div class="contacts-9 py-lg-5 py-md-4">
+            <div class="container">
+                <div class="row contact-view">
+                    <div class="col-lg-5 cont-details pe-lg-5">
+                        <div class="contactct-fm-text text-left">
+                            <h6 class="title-subhny">Say Hello</h6>
+                            <h3 class="title-w3l mb-2">Get In Touch</h3>
+                            <p class="mb-sm-5 mb-4">Start working with Rukomeza Marketplace in Kampala. We provide everything you need to connect buyers and local vendors. We guarantee that any issue or inquiry will be resolved within 24 hours.</p>
+                            
+                            <div class="cont-top">
+                                <div class="cont-left text-center">
+                                    <span class="fas fa-phone-alt"></span>
+                                </div>
+                                <div class="cont-right">
+                                    <h5>Phone Number</h5>
+                                    <p><a href="tel:+256700000000">+256 700 000 000</a></p>
+                                </div>
+                            </div>
+
+                            <div class="cont-top margin-up">
+                                <div class="cont-left text-center">
+                                    <span class="fas fa-envelope-open-text"></span>
+                                </div>
+                                <div class="cont-right">
+                                    <h5>Send Email</h5>
+                                    <p><a href="mailto:support@rukomezamarket.com" class="mail">support@rukomezamarket.com</a></p>
+                                </div>
+                            </div>
+
+                            <div class="cont-top margin-up">
+                                <div class="cont-left text-center">
+                                    <span class="fas fa-map-marker-alt"></span>
+                                </div>
+                                <div class="cont-right">
+                                    <h5>Office Address</h5>
+                                    <p class="pr-lg-5">Kansanga / Lukuli Road,<br> Kampala, Uganda.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-7 cont-details mt-lg-0 mt-5">
+                        <div class="map-content-9">
+                            <div class="map-iframe">
+                                <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15959.043681452814!2d32.6006!3d0.2978!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x177bc5b04523d207%3A0x1334c4491741f021!2sKansanga%2C%20Kampala%2C%20Uganda!5e0!3m2!1sen!2sug!4v1650000000000!5m2!1sen!2sug" width="100%" height="400" frameborder="0" style="border: 0px;" allowfullscreen=""></iframe>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- /contact1 -->
+
+    <!-- contact2 -->
+    <section class="w3l-contact-1 w3hny-form-btm py-5" id="contact-form">
+        <div class="contacts-9 py-lg-5 py-md-4">
+            <div class="container">
+                <div class="header-sec text-center mb-5">
+                    <h6 class="title-subhny mb-2">Write Us</h6>
+                    <h3 class="title-w3l">
+                        Don't hesitate to contact us <br> anytime with questions
+                    </h3>
+                </div>
+                <div class="contactct-fm map-content-9">
+                    <form action="{% url 'contact' %}" class="pt-lg-4" method="GET">
+                        <div class="twice-two">
+                            <input type="text" class="form-control" name="w3lName" id="w3lName" placeholder="Your Name" required="">
+                            <input type="email" class="form-control" name="w3lSender" id="w3lSender" placeholder="Your Email" required="">
+                            <input type="text" class="form-control" name="w3lSubject" id="w3lSubject" placeholder="Subject" required="">
+                        </div>
+
+                        <textarea name="w3lMessage" class="form-control" id="w3lMessage" placeholder="Your Message..." required=""></textarea>
+                        <div class="text-lg-center">
+                            <button type="submit" class="btn btn-primary btn-style mt-lg-5 mt-4">Send Message</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- /contact2 -->
+
+    <!-- footer -->
+    <section class="w3l-footer-29-main">
+        <div class="footer-29 py-5">
+            <div class="container py-lg-4">
+                <div class="row footer-top-29">
+                    <div class="col-lg-4 col-md-6 footer-list-29 footer-1 pe-lg-5">
+                        <div class="footer-logo mb-4">
+                            <h2><a class="navbar-brand" href="{% url 'home' %}">
+                                    <span class="sublog">Rukomeza</span>Market
+                                </a></h2>
+                        </div>
+                        <p>Kampala’s premier multi-vendor e-commerce platform connecting buyers and sellers with quality clothing, hardware, groceries, and electronics.
+                        </p>
+                        <div class="w3l-two-buttons mt-4">
+                            <a href="{% url 'shop' %}" class="btn btn-primary btn-style"> Visit Marketplace </a>
+                        </div>
+                        <div class="main-social-footer-29 mt-5">
+                            <a href="#facebook" class="facebook"><span class="fab fa-facebook-f"></span></a>
+                            <a href="#twitter" class="twitter"><span class="fab fa-twitter"></span></a>
+                            <a href="#instagram" class="instagram"><span class="fab fa-instagram"></span></a>
+                            <a href="#linkedin" class="linkedin"><span class="fab fa-linkedin-in"></span></a>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-6 footer-list-29 footer-2 mt-sm-0 mt-5">
+                        <ul>
+                            <h6 class="footer-title-29">Links</h6>
+                            <li><a href="{% url 'about' %}">About Us</a></li>
+                            <li><a href="{% url 'shop' %}">Shop Catalog</a></li>
+                            <li><a href="{% url 'services' %}">Services</a></li>
+                            <li><a href="{% url 'contact' %}">Contact Us</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-6 footer-list-29 footer-3 mt-lg-0 mt-5">
+                        <h6 class="footer-title-29">Services</h6>
+                        <ul>
+                            <li><a href="{% url 'shop' %}">Clothing & Shoes</a></li>
+                            <li><a href="{% url 'shop' %}">Hardware & Tools</a></li>
+                            <li><a href="{% url 'shop' %}">Food & Groceries</a></li>
+                            <li><a href="{% url 'shop' %}">Electronics & Tech</a></li>
+                            <li><a href="{% url 'shop' %}">Parfums & Beauty</a></li>
+                            <li><a href="{% url 'shop' %}">Multi-Vendor Store</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-6  footer-list-29 footer-4 mt-lg-0 mt-5">
+                        <h6 class="footer-title-29">More Info</h6>
+                        <ul>
+                            <li><a href="#seo">Search Optimization</a></li>
+                            <li><a href="#traning">Django Development</a></li>
+                            <li><a href="#hack">Growth Strategy</a></li>
+                            <li><a href="#studio">Kampala Hub</a></li>
+                            <li><a href="#branding">Branding</a></li>
+                            <li><a href="#experts">Vendor Support</a></li>
+                            <li><a href="#marketplace">Lead Generation</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-6  footer-list-29 footer-4 mt-lg-0 mt-5">
+                        <h6 class="footer-title-29">Support</h6>
+                        <ul>
+                            <li><a href="#awards">Academic Excellence</a></li>
+                            <li><a href="#secutiry">Secure Database</a></li>
+                            <li><a href="#proj">Products</a></li>
+                            <li><a href="#efaq">FAQ</a></li>
+                            <li><a href="#help">Help</a></li>
+                            <li><a href="#mail">Mail Us</a></li>
+                            <li><a href="#terms">Terms</a></li>
+                            <li><a href="#policy">Privacy Policy</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- copyright -->
+        <section class="w3l-copyright text-center">
+            <div class="container">
+                <p class="copy-footer-29">&copy; 2026 Rukomeza Marketplace. All rights reserved | Designed in Kampala, Uganda</p>
+            </div>
+
+            <!-- move top -->
+            <button onclick="topFunction()" id="movetop" title="Go to top">
+                <span class="fas fa-arrow-up"></span>
+            </button>
+            <script>
+                window.onscroll = function() {
+                    scrollFunction()
+                };
+
+                function scrollFunction() {
+                    if (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) {
+                        document.getElementById("movetop").style.display = "block";
+                    } else {
+                        document.getElementById("movetop").style.display = "none";
+                    }
+                }
+
+                function topFunction() {
+                    document.body.scrollTop = 0;
+                    document.documentElement.scrollTop = 0;
+                }
+            </script>
+            <!-- /move top -->
+        </section>
+        <!-- //copyright -->
+    </section>
+    <!-- //footer -->
+
+    <!-- Js scripts -->
+    <script src="{% static 'showcase/assets/js/jquery-3.3.1.min.js' %}"></script>
+    <script src="{% static 'showcase/assets/js/theme-change.js' %}"></script>
+    
+    <script>
+        $(window).on("scroll", function() {
+            var scroll = $(window).scrollTop();
+            if (scroll >= 80) {
+                $("#site-header").addClass("nav-fixed");
+            } else {
+                $("#site-header").removeClass("nav-fixed");
+            }
+        });
+
+        $(".navbar-toggler").on("click", function() {
+            $("header").toggleClass("active");
+        });
+        $(document).on("ready", function() {
+            if ($(window).width() > 991) {
+                $("header").removeClass("active");
+            }
+            $(window).on("resize", function() {
+                if ($(window).width() > 991) {
+                    $("header").removeClass("active");
+                }
+            });
+        });
+    </script>
+
+    <script src="{% static 'showcase/assets/js/bootstrap.min.js' %}"></script>
+</body>
+
+</html>

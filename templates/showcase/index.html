@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    {% load static %}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rukomeza Marketplace | Kampala, Uganda</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,700;1,400;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'showcase/assets/css/style-starter.css' %}">
+    <link rel="stylesheet" href="{% static 'showcase/assets/css/showcase-ext.css' %}">
+</head>
+
+<body>
+    <header id="site-header" class="fixed-top">
+        <div class="container">
+            <nav class="navbar navbar-expand-lg navbar-light stroke py-lg-0">
+                <h1>
+                    <a class="navbar-brand pe-xl-5 pe-lg-4" href="{% url 'home' %}">
+                        <span class="sublog">Rukomeza</span>Market
+                    </a>
+                </h1>
+                <button class="navbar-toggler collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#navbarScroll" aria-controls="navbarScroll" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon fa icon-expand fa-bars"></span>
+                    <span class="navbar-toggler-icon fa icon-close fa-times"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarScroll">
+                    <ul class="navbar-nav me-lg-auto my-2 my-lg-0 navbar-nav-scroll">
+                        <li class="nav-item"><a class="nav-link active" aria-current="page" href="{% url 'home' %}">Home</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'about' %}">About</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#categories">Categories</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'contact' %}">Contact</a></li>
+                    </ul>
+                    {% include 'showcase/_nav_actions.html' %}
+                </div>
+                <div class="mobile-position">
+                    <nav class="navigation">
+                        <div class="theme-switch-wrapper">
+                            <label class="theme-switch" for="checkbox">
+                                <input type="checkbox" id="checkbox">
+                                <div class="mode-container">
+                                    <i class="gg-sun"></i>
+                                    <i class="gg-moon"></i>
+                                </div>
+                            </label>
+                        </div>
+                    </nav>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="w3l-main-content" id="home">
+            <div class="container">
+                <div class="row align-items-center w3l-slider-grids">
+                    <div class="col-lg-6 w3l-slider-left-info pe-lg-5">
+                        <h6 class="title-subhny mb-2">Your local marketplace</h6>
+                        <h2 class="mb-2 title">Shop local. <span>Find more.</span></h2>
+                        <h2 class="mb-4 title">Rukomeza Marketplace</h2>
+                        <p class="w3banr-p">Discover clothing, shoes, hardware, groceries, electronics, and more from local sellers in Kampala.</p>
+                        <div class="w3l-buttons mt-sm-5 mt-4">
+                            <a class="btn btn-primary btn-style me-2" href="{% url 'shop' %}">Shop Now</a>
+                            <a class="btn btn-outline-primary btn-style" href="#categories">Browse Categories</a>
+                        </div>
+                    </div>
+                    <div class="col-lg-6 w3l-slider-right-info mt-lg-0 mt-5 ps-lg-5 align-items-center">
+                        <div class="w3l-slidehny-img banner-top1">
+                            <img src="{% static 'showcase/assets/images/mac-business.png' %}" alt="Shop and grow with Rukomeza Marketplace" class="radius-image img-fluid">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="w3l-grids-3 py-5" id="categories">
+            <div class="container py-md-5 py-3">
+                <div class="row align-items-center">
+                    <div class="col-lg-6 header-sec">
+                        <h6 class="title-subhny mb-2">Shop by department</h6>
+                        <h2 class="title-w3l">Everyday shopping, all in one place.</h2>
+                    </div>
+                    <div class="col-lg-6 header-sec-paraw3 ps-lg-4">
+                        <p>Browse a growing selection from independent sellers across Kampala. Find what you need and connect with the local marketplace.</p>
+                    </div>
+                </div>
+                <div class="row bottom_grids text-left mt-lg-5 align-items-stretch">
+                    {% for category in categories %}
+                        <div class="col-lg-4 col-md-6 mt-5">
+                            <div class="grid-block h-100">
+                                <a href="{% url 'shop' %}?category={{ category.slug|urlencode }}" class="d-block">
+                                    <div class="grid-block-infw3">
+                                        <div class="grid-block-icon"><span aria-hidden="true">{{ category.icon|default:"✦" }}</span></div>
+                                        <h3 class="my-3">{{ category.name }}</h3>
+                                    </div>
+                                </a>
+                                <p>{{ category.product_count }} products from local sellers.</p>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="col-12 text-center mt-5">
+                            <a class="btn btn-primary btn-style" href="{% url 'shop' %}">Browse all products</a>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+
+        <section class="w3l-circles-sec" id="about-marketplace">
+            <div class="midd-w3 py-5">
+                <div class="container py-lg-5 py-3">
+                    <div class="w3l-circles">
+                        <div class="w3l-circles-infhny">
+                            <div class="title-content text-left">
+                                <h6 class="title-subhny mb-2">Made for local commerce</h6>
+                                <h2 class="title-w3l two">A simpler way to discover local sellers.</h2>
+                            </div>
+                            <p class="mt-md-4 mt-3">Rukomeza Marketplace brings buyers and independent vendors together in one convenient place. Browse our departments, learn about the marketplace, or get in touch with our team.</p>
+                            <div class="w3l-buttons mt-sm-5 mt-4">
+                                <a class="btn btn-primary btn-style me-2" href="{% url 'about' %}">About Us</a>
+                                <a class="btn btn-outline-primary btn-style" href="{% url 'contact' %}">Contact Us</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="w3l-footer-29-main">
+        <div class="footer-29 py-5">
+            <div class="container py-lg-4">
+                <div class="row footer-top-29">
+                    <div class="col-lg-4 col-md-6 footer-list-29 footer-1 pe-lg-5">
+                        <div class="footer-logo mb-4">
+                            <h2><a class="navbar-brand" href="{% url 'home' %}"><span class="sublog">Rukomeza</span>Market</a></h2>
+                        </div>
+                        <p>Kampala’s marketplace for clothing, hardware, groceries, electronics, and more.</p>
+                        <div class="w3l-two-buttons mt-4">
+                            <a href="{% url 'shop' %}" class="btn btn-primary btn-style">Shop Now</a>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-6 footer-list-29 mt-sm-0 mt-5">
+                        <h2 class="footer-title-29">Explore</h2>
+                        <ul>
+                            <li><a href="{% url 'home' %}">Home</a></li>
+                            <li><a href="{% url 'about' %}">About Us</a></li>
+                            <li><a href="#categories">Categories &amp; Services</a></li>
+                            <li><a href="{% url 'contact' %}">Contact Us</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-5 col-md-6 footer-list-29 mt-lg-0 mt-5">
+                        <h2 class="footer-title-29">Shop local in Kampala</h2>
+                        <p>Explore the marketplace and discover products from independent local sellers.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <section class="w3l-copyright text-center">
+            <div class="container">
+                <p class="copy-footer-29">&copy; 2026 Rukomeza Marketplace. All rights reserved.</p>
+            </div>
+        </section>
+    </footer>
+
+    <script src="{% static 'showcase/assets/js/jquery-3.3.1.min.js' %}"></script>
+    <script src="{% static 'showcase/assets/js/theme-change.js' %}"></script>
+    <script src="{% static 'showcase/assets/js/bootstrap.min.js' %}"></script>
+</body>
+
+</html>

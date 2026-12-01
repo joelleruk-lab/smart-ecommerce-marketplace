@@ -279,6 +279,29 @@ class AuthenticationTests(MarketplaceBaseTest):
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse('login'), response.url)
 
+    def test_anonymous_cannot_use_cart_or_submit_a_review(self):
+        requests = [
+            ('get', reverse('cart')),
+            ('get', reverse('checkout')),
+            ('post', reverse('add_to_cart', args=(self.product.pk,))),
+            ('post', reverse('update_cart', args=(self.product.pk,))),
+            ('post', reverse('remove_from_cart', args=(self.product.pk,))),
+            ('post', reverse('clear_cart')),
+            ('post', reverse('product_detail', args=(self.product.pk,))),
+        ]
+        for method, url in requests:
+            with self.subTest(method=method, url=url):
+                response = getattr(self.client, method)(url)
+                self.assertEqual(response.status_code, 302)
+                self.assertIn(reverse('login'), response.url)
+        self.assertFalse(Cart.objects.exists())
+        self.assertFalse(Review.objects.exists())
+
+    def test_anonymous_cannot_access_django_admin(self):
+        response = self.client.get('/admin/')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/admin/login/', response.url)
+
     def test_seller_registration_creates_unapproved_store(self):
         response = self.client.post(reverse('register'), {
             'username': 'newstore',
@@ -301,6 +324,24 @@ class AuthenticationTests(MarketplaceBaseTest):
 # Section B/D: catalogue, cart, checkout
 # ---------------------------------------------------------------------------
 class CatalogueTests(MarketplaceBaseTest):
+    def test_showcase_uses_starter_styles_and_shop_links(self):
+        landing = self.client.get(reverse('home'))
+        self.assertContains(landing, f'/shop/?category={self.category.slug}')
+
+        pages = (
+            ('home', 'showcase/index.html'),
+            ('about', 'showcase/about.html'),
+            ('contact', 'showcase/contact.html'),
+            ('services', 'showcase/services.html'),
+        )
+        for route, template in pages:
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route))
+                self.assertEqual(response.status_code, 200)
+                self.assertTemplateUsed(response, template)
+                self.assertContains(response, '/static/showcase/assets/css/style-starter.css')
+                self.assertContains(response, f'href="{reverse("shop")}"')
+
     def test_keyword_category_and_price_filters(self):
         food = Category.objects.create(name='Food', slug='food')
         coffee = make_product(self.seller, food, name='Arabica Coffee', price='20000.00', stock=10)
@@ -330,6 +371,10 @@ class CatalogueTests(MarketplaceBaseTest):
 
 
 class CartTests(MarketplaceBaseTest):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.customer)
+
     def test_add_to_cart_respects_stock(self):
         response = add_to_cart_via_http(self.client, self.product, 6)
         self.assertEqual(response.status_code, 302)
@@ -349,15 +394,13 @@ class CartTests(MarketplaceBaseTest):
         self.client.post(reverse('update_cart', args=(self.product.pk,)), {'quantity': '0'})
         self.assertFalse(CartItem.objects.exists())
 
-    def test_guest_cart_merges_on_login(self):
+    def test_guest_cannot_view_or_modify_cart(self):
+        self.client.logout()
         add_to_cart_via_http(self.client, self.product, 2)
-        response = self.client.post(reverse('login'), {
-            'username': 'buyer@example.com',
-            'password': 'TestPass#2026',
-        })
+        response = self.client.get(reverse('cart'))
         self.assertEqual(response.status_code, 302)
-        cart = Cart.objects.get(user=self.customer)
-        self.assertEqual(cart.items.get(product=self.product).quantity, 2)
+        self.assertIn(reverse('login'), response.url)
+        self.assertFalse(Cart.objects.exists())
 
 
 class CheckoutTests(MarketplaceBaseTest):

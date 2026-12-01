@@ -248,8 +248,8 @@ revoked per device.
 | Module | HTML | JSON API |
 |---|---|---|
 | Auth | `/register/`, `/login/`, `/logout/` | `POST /auth/register`, `/auth/login`, `/auth/logout`, `GET /auth/me` |
-| Catalogue | `/`, `/shop/`, `/products/<id>/` | `GET /products` (q, category, price, seller, stock, sort, pagination), `/products/<id>`, `/products/<id>/reviews`, `/products/<id>/reviews/create`, `/categories` |
-| Cart | `/cart/`, add/update/remove/clear | `GET /cart`, `POST /cart/items`, `PATCH/DELETE /cart/items/<id>`, `DELETE /cart/clear` |
+| Catalogue | `/` (public landing page), `/shop/`, `/products/<id>/`, `/about/`, `/services/`, `/contact/` | `GET /products` (q, category, price, seller, stock, sort, pagination), `/products/<id>`, `/products/<id>/reviews`, `/products/<id>/reviews/create`, `/categories` |
+| Cart | `/cart/`, add/update/remove/clear (authenticated) | `GET /cart`, `POST /cart/items`, `PATCH/DELETE /cart/items/<id>`, `DELETE /cart/clear` (bearer token required) |
 | Checkout | `/checkout/` | `POST /orders` |
 | Orders | `/account/`, `/orders/<id>/`, cancel, dispute | `GET /orders`, `GET /orders/<id>`, `/tracking`, `/cancel`, `/disputes` |
 | Payments | `/payments/<order_id>/` | `GET /payments/<id>`, `POST /payments/<id>/pay`, `POST /payments/webhook/mock` |
@@ -260,6 +260,8 @@ revoked per device.
 
 * Registration: unique username/email, password validators, seller store-name
   uniqueness, role restricted to customer/seller.
+* Seller accounts start unapproved; an administrator must approve them in the
+  Django/Jazzmin administration before their listings can go live.
 * Products: minimum name/description lengths, positive price, active category,
   stock range 0–1,000,000.
 * Cart: 1–99 per line, 50 distinct products, stock ceiling, product must be
@@ -352,8 +354,8 @@ were not already cancelled, preventing double restoration.
 | Password storage | Django PBKDF2-SHA256 with per-user salt. |
 | Session auth | Django sessions, HttpOnly, SameSite=Lax, secure cookies in production, CSRF on all HTML forms. |
 | API auth | Opaque bearer tokens, SHA-256-hashed at rest, revocable, expiry by revocation. |
-| Role enforcement | `role_required`, `seller_required`, `admin_required` decorators and `api_role_required`; 403 for wrong roles, redirect for anonymous HTML users. |
-| Object-level checks | Sellers query their own products/orders only; editing another seller's product returns 404; customers can only view/pay/cancel their own orders; buyer-only review creation. |
+| Role enforcement | `role_required`, `seller_required`, `admin_required` decorators and `api_role_required`; 403 for wrong roles, redirect for anonymous HTML users. The cart, checkout and review submission require authentication; Django admin requires staff access. |
+| Object-level checks | Sellers query their own products/orders only; editing another seller's product returns 404; customers can only view/pay/cancel their own orders; only authenticated verified buyers can create reviews. |
 | Least privilege | Sellers cannot ship or cancel; only customers can check out; only admins can change seller status, categories or order lifecycle. |
 | Input safety | ORM parameterisation, Django form/JSON validation, HTML auto-escaping, CSRF, quantity/price bounds. |
 | Secrets | Environment variables only; `.env` ignored; no keys in repository. |
@@ -367,9 +369,12 @@ explains changing them.
 
 ## 9. Front-end and usability
 
-The interface is built with Django templates and a bespoke responsive stylesheet
-(`web/css/marketplace.css` + `marketplace_ext.css`). It uses the same green/cream
-visual identity across storefront, seller and admin areas.
+The public landing page and its about, services and contact pages use the
+DigitMarketing-Starter Showcase templates and responsive styles from
+`web/showcase/assets/`. Clear calls to action and live department links lead to
+`/shop/`, which serves the searchable product catalogue. The catalogue, seller
+studio and admin areas retain their bespoke responsive stylesheet
+(`web/css/marketplace.css` + `marketplace_ext.css`).
 
 ### 9.1 Screenshots
 
@@ -418,7 +423,8 @@ verified ratings.*
 
 ### 9.2 Usability decisions
 
-* Persistent cart across pages; guest cart merges on login.
+* Persistent cart across pages for authenticated users; anonymous visitors are
+  sent to sign in before viewing or changing their cart.
 * Inline validation messages and flash messages for every action.
 * Status badges and a four-step timeline make order state obvious.
 * Admin tables expose only allowed actions for the current state.
@@ -438,7 +444,7 @@ FAST_TESTS=1 python manage.py test store
 Result:
 
 ```
-Ran 58 tests in 3.794s
+Ran 61 tests in 3.849s
 OK
 ```
 
@@ -448,9 +454,9 @@ Coverage by area:
 |---|---|
 | Schema constraints | negative stock, zero price, invalid status, rating 6, duplicate primary image |
 | Snapshots | price change does not alter historical order; derived line total |
-| Auth/RBAC | registration hashing, email login, blocked login, customer cannot open seller/admin, seller cannot open admin |
-| Catalogue | keyword/category/price filters, unapproved seller hidden, inactive product hidden |
-| Cart | stock ceiling, 99-unit line limit, update/remove, guest-to-user merge |
+| Auth/RBAC | registration hashing, email login, blocked login, anonymous cart/review/admin blocked, customer cannot open seller/admin, seller cannot open admin, seller registration awaits approval |
+| Catalogue | Showcase templates/styles and `/shop/` links, keyword/category/price filters, unapproved seller hidden, inactive product hidden |
+| Cart | anonymous access blocked, stock ceiling, 99-unit line limit, update/remove |
 | Checkout | order + snapshot + decrement, stale quantity creates nothing, current price used, cancel restores stock |
 | Payments | success, failure + retry, idempotency, cannot pay cancelled order, payment page |
 | Reviews | non-buyer refused, verified buyer accepted, duplicate refused |
