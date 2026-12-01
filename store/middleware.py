@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 from django.conf import settings
+from django.contrib.auth import logout
 from django.http import JsonResponse
 
 
@@ -16,6 +17,16 @@ JSON_ERRORS = {
     405: ('method_not_allowed', 'This HTTP method is not allowed for this endpoint.'),
     409: ('conflict', 'The request conflicts with the current state.'),
 }
+
+
+class BlockedUserMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.user.is_authenticated and request.user.is_blocked:
+            logout(request)
+        return self.get_response(request)
 
 
 class ApiJSONMiddleware:

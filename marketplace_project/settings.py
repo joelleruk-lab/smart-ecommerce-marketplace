@@ -2,7 +2,7 @@
 Django settings for Rukomeza Market.
 
 Configuration is environment-driven so the same code runs locally (SQLite) and
-in production (PostgreSQL on Neon/Render) without secrets in the repository.
+in production (MySQL on cPanel) without secrets in the repository.
 See ``.env.example`` and ``docs/DEPLOYMENT.md``.
 """
 
@@ -57,6 +57,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'store.middleware.BlockedUserMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'store.middleware.ApiJSONMiddleware',
 ]
@@ -83,11 +84,34 @@ WSGI_APPLICATION = 'marketplace_project.wsgi.application'
 
 
 # ---------------------------------------------------------------------------
-# Database: DATABASE_URL (PostgreSQL) in production, SQLite locally.
+# Database: MySQL via DB_* settings, DATABASE_URL for PostgreSQL, SQLite locally.
 # ---------------------------------------------------------------------------
 def _database_config() -> dict:
     url = os.environ.get('DATABASE_URL', '').strip()
+    engine = os.environ.get('DB_ENGINE', '').strip().lower()
+    if url and engine:
+        raise ValueError('Set either DATABASE_URL or DB_ENGINE, not both.')
     if not url:
+        if engine == 'mysql':
+            database_name = os.environ.get('DB_NAME', 'destin_jojo')
+            database_user = os.environ.get('DB_USER', 'destin_jojo')
+            password = os.environ.get('DB_PASSWORD', '')
+            required = {'DB_NAME': database_name, 'DB_USER': database_user, 'DB_PASSWORD': password}
+            missing = [name for name, value in required.items() if not value]
+            if missing:
+                raise ValueError(f'Missing MySQL settings: {", ".join(missing)}')
+            return {
+                'ENGINE': 'django.db.backends.mysql',
+                'NAME': database_name,
+                'USER': database_user,
+                'PASSWORD': password,
+                'HOST': os.environ.get('DB_HOST', 'localhost'),
+                'PORT': os.environ.get('DB_PORT', '3306'),
+                'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '60')),
+                'OPTIONS': {'charset': 'utf8mb4'},
+            }
+        if engine:
+            raise ValueError(f'Unsupported DB_ENGINE: {engine}')
         return {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': os.environ.get('SQLITE_PATH', str(BASE_DIR / 'db.sqlite3')),

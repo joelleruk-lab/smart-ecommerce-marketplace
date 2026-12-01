@@ -294,15 +294,20 @@ class ProductImage(TimeStampedModel):
     alt_text = models.CharField(max_length=200, blank=True)
     is_primary = models.BooleanField(default=False)
     sort_order = models.PositiveSmallIntegerField(default=0)
+    primary_product_id = models.GeneratedField(
+        expression=models.Case(
+            models.When(is_primary=True, then=models.F('product_id')),
+            default=None,
+        ),
+        output_field=models.BigIntegerField(),
+        db_persist=True,
+        null=True,
+        unique=True,
+    )
 
     class Meta:
         ordering = ('sort_order', 'id')
         constraints = [
-            models.UniqueConstraint(
-                fields=['product'],
-                condition=Q(is_primary=True),
-                name='one_primary_image_per_product',
-            ),
             models.CheckConstraint(
                 condition=Q(image__isnull=False) | ~Q(external_url=''),
                 name='product_image_has_source',
@@ -658,6 +663,16 @@ class Dispute(TimeStampedModel):
     reason = models.CharField(max_length=20, choices=Reason.choices)
     description = models.TextField()
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
+    open_order_id = models.GeneratedField(
+        expression=models.Case(
+            models.When(status__in=('OPEN', 'UNDER_REVIEW'), then=models.F('order_id')),
+            default=None,
+        ),
+        output_field=models.BigIntegerField(),
+        db_persist=True,
+        null=True,
+        unique=True,
+    )
     resolution_note = models.TextField(blank=True)
     resolved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -670,13 +685,6 @@ class Dispute(TimeStampedModel):
 
     class Meta:
         ordering = ('-created_at',)
-        constraints = [
-            models.UniqueConstraint(
-                fields=['order'],
-                condition=Q(status__in=('OPEN', 'UNDER_REVIEW')),
-                name='one_open_dispute_per_order',
-            ),
-        ]
 
     def __str__(self):
         return f'Dispute on {self.order.reference} ({self.status})'
