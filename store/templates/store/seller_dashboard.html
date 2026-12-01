@@ -64,8 +64,8 @@
         <div class="panel-head"><h2>Recent orders</h2><a class="subtle-link" href="{% url 'seller_orders' %}">All orders →</a></div>
         {% for order in orders %}
           <div class="list-row">
-            <div><strong>{{ order.reference }} · {{ order.customer.username }}</strong><span class="muted">{{ order.created_at|date:"M j, Y" }} · {{ order.items.count }} line{{ order.items.count|pluralize }}</span></div>
-            <div class="list-row-end"><strong>UGX {{ order.total_amount|floatformat:0 }}</strong><span class="status-badge status-{{ order.status|lower }}">{{ order.get_status_display }}</span></div>
+            <div><strong>{{ order.reference }} · {{ order.customer.username }}</strong><span class="muted">{{ order.created_at|date:"M j, Y" }}</span></div>
+            <div class="list-row-end"><span class="status-badge status-{{ order.status|lower }}">{{ order.get_status_display }}</span></div>
           </div>
         {% empty %}<p class="muted">No orders yet. Orders appear here once customers buy your products.</p>{% endfor %}
       </div>

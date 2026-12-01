@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from ..models import (
     Inventory,
+    Dispute,
     ORDER_STATUS_CANCELLED,
     ORDER_STATUS_DELIVERED,
     ORDER_STATUS_PAID,
@@ -25,6 +26,18 @@ class OrderError(Exception):
         super().__init__(message)
         self.message = message
         self.code = code
+
+
+def create_dispute(order: Order, *, customer, reason: str, description: str) -> Dispute:
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=order.pk)
+        if order.customer_id != customer.pk or order.status not in (
+            ORDER_STATUS_PAID, ORDER_STATUS_SHIPPED, ORDER_STATUS_DELIVERED,
+        ):
+            raise OrderError('Only your paid, shipped or delivered orders can be disputed.', 'invalid_dispute')
+        if order.disputes.filter(status__in=('OPEN', 'UNDER_REVIEW')).exists():
+            raise OrderError('There is already an open dispute for this order.', 'duplicate_dispute')
+        return Dispute.objects.create(order=order, raised_by=customer, reason=reason, description=description)
 
 
 def _restore_stock(order: Order) -> None:

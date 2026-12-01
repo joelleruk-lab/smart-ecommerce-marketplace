@@ -126,6 +126,7 @@ paths:
       description: Only active products from approved, non-suspended sellers are returned. Uses the composite (category, price) index for filtered queries.
       parameters:
         - {in: query, name: q, schema: {type: string}, description: Keyword across name, description, category and store}
+        - {in: query, name: name_prefix, schema: {type: string}, description: Case-insensitive product-name prefix; potentially indexable depending on database collation and query plan}
         - {in: query, name: category, schema: {type: string}, description: Category id or slug}
         - {in: query, name: min_price, schema: {type: number, minimum: 0}}
         - {in: query, name: max_price, schema: {type: number, minimum: 0}}
@@ -385,6 +386,7 @@ paths:
     get:
       tags: [Orders]
       summary: Order detail with price snapshots
+      description: Sellers see only their own order lines and subtotal; payment and disputes are not exposed.
       security: [{bearerAuth: []}]
       parameters:
         - $ref: '#/components/parameters/OrderId'
@@ -490,7 +492,11 @@ paths:
                     properties:
                       order_id: {type: integer}
                       order_status: {type: string}
-                      payment: {$ref: '#/components/schemas/Payment'}
+                      payment:
+                        description: Null for sellers or orders without a payment.
+                        anyOf:
+                          - $ref: '#/components/schemas/Payment'
+                          - type: 'null'
   /api/v1/payments/{orderId}/pay:
     post:
       tags: [Payments]
@@ -1220,6 +1226,7 @@ components:
               at: {type: string, format: date-time}
         disputes:
           type: array
+          description: Omitted for seller views.
           items: {$ref: '#/components/schemas/Dispute'}
     Dispute:
       type: object

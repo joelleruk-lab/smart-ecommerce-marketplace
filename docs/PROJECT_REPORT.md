@@ -7,9 +7,9 @@ snapshots and a documented mock payment flow.**
 |---|---|
 | **Project** | Smart E-Commerce Marketplace |
 | **Student** | Joelle Rukomeza |
-| **Stack** | Django 6.1 · PostgreSQL / SQLite · HTML/CSS/JS · Chart.js · Gunicorn · Render |
+| **Stack** | Django 6.1 · MySQL/MariaDB / SQLite · HTML/CSS/JS · Chart.js · Passenger |
 | **Repository** | <https://github.com/joelleruk-lab/smart-ecommerce-marketplace> |
-| **Live URL** | `https://[your-service].onrender.com` — see §9 and `docs/DEPLOYMENT.md` |
+| **Live URL** | Not yet verified — see §11 and `docs/DEPLOYMENT.md` |
 | **Date** | November 2026 |
 
 ---
@@ -52,11 +52,11 @@ history** — are handled at the database boundary:
 * every order line stores an immutable snapshot of the product name, SKU, seller
   name and unit price, so a later price change cannot alter a past order.
 
-The system contains 17 normalised tables, 58 automated tests (including a
+The system contains 17 marketplace tables, automated tests (including a
 threaded overselling test), a JSON REST API with an OpenAPI 3.1 specification and
 a Postman collection, a responsive storefront, seller studio and administrator
-dashboard with Chart.js reports. It is configured for one-URL HTTPS deployment on
-Render with PostgreSQL or Neon.
+dashboard with Chart.js reports. It is configured for cPanel Passenger and
+MySQL/MariaDB, but live deployment and hosting evidence remain to be verified.
 
 ---
 
@@ -106,7 +106,7 @@ to one HTTPS origin.
 | Interface | `store/views.py`, `store/api.py`, `store/forms.py`, `store/permissions.py` | Routing, form/JSON validation, role checks, serialisation. |
 | Domain services | `store/services/cart.py`, `checkout.py`, `orders.py`, `payments.py`, `catalogue.py`, `reports.py` | Business rules, transactions, lifecycle, reporting. |
 | Persistence | `store/models.py`, migrations | 17-table schema, constraints and indexes. |
-| Infrastructure | `marketplace_project/settings.py`, `build.sh`, `render.yaml`, `Dockerfile` | Environment configuration, static files, deployment. |
+| Infrastructure | `marketplace_project/settings.py`, `passenger_wsgi.py` | Environment configuration, static files, cPanel deployment. |
 
 The service layer is shared by the HTML views and the API, so both interfaces
 enforce exactly the same price, stock and lifecycle rules.
@@ -138,8 +138,9 @@ The schema has 17 tables:
 | **3NF** | Non-key attributes depend only on the key. Seller data is stored once in `seller_profiles`; stock lives only in `inventory`; role lives only in `users`; payment state lives only in `payments`; a review stores its rating and comment, not a copy of the product. |
 | **Intentional exception** | `order_items` keeps snapshot columns (`product_name_snapshot`, `sku_snapshot`, `seller_name_snapshot`, `unit_price_snapshot`). These are historical facts, not duplicated current data; they are required to fulfil the "price at purchase time" rule. |
 
-Derived values (line total, subtotal, average rating, revenue) are computed in
-queries, avoiding update anomalies.
+Line totals, cart subtotals, average ratings and revenue are computed in
+queries. Order subtotal, shipping fee and total are stored as historical
+checkout amounts alongside the line snapshots.
 
 ### 4.3 Integrity constraints
 
@@ -154,8 +155,8 @@ queries, avoiding update anomalies.
 | Unique `(order, product)` | `order_items` | No duplicate product lines. |
 | `rating BETWEEN 1 AND 5` | `reviews` | Rating scale. |
 | Unique `(customer, product)` | `reviews` | One review per buyer per product. |
-| Partial unique primary image | `product_images` | At most one primary image per product. |
-| Partial unique open dispute | `disputes` | One active dispute per order. |
+| Unique generated primary-product ID | `product_images` | At most one primary image per product. |
+| Unique generated active-order ID | `disputes` | One active dispute per order. |
 | FK `PROTECT` on `orders.customer` | `orders` | Financial records survive account deletion attempts. |
 
 The status lifecycle is enforced in `Order.transition_to()`:
@@ -202,9 +203,13 @@ form in `docs/ERD.md`. They cover sales per seller, revenue per period, best
 sellers, low stock and revenue by category, and exclude `PENDING`/`CANCELLED`
 orders from revenue.
 
+The broad keyword search uses substring matching and may scan. The API's
+`name_prefix` filter offers a potentially indexable prefix alternative; actual
+index use depends on collation and must be checked with `EXPLAIN` on the host.
+
 ### 4.6 Seed data
 
-`python manage.py seed_demo --reset` produces:
+`python manage.py seeddemodata` on an empty, disposable database produces:
 
 | Entity | Count |
 |---|---|
@@ -221,7 +226,9 @@ orders from revenue.
 | Disputes | 3 |
 | Carts | 5 |
 
-The seed is deterministic (fixed random seed), creates local SVG product art so
+The seed creates publicly known accounts and fake orders and must not be used on
+a live marketplace. `--reset` deletes marketplace data and non-superusers.
+The seed uses a fixed random seed, creates local SVG product art so
 the catalogue works offline, distributes orders over five months for chart
 variety, and forces several low-stock products for the alerts report.
 
@@ -314,9 +321,9 @@ test keys are in `docs/PAYMENTS.md`.
 
 `store/services/checkout.py` wraps everything in `transaction.atomic()`:
 
-1. Load cart lines and sort product ids deterministically.
+1. Lock the customer's cart, then load its lines in product-id order.
 2. `SELECT ... FOR UPDATE` the inventory rows on PostgreSQL/MySQL.
-3. Verify products are active and sellers approved, and qty ≤ stock.
+3. Verify products and categories are active, sellers approved, and qty ≤ stock.
 4. Recalculate every price from the database; optional `expected_total` check.
 5. Insert the order (PENDING) and order items with snapshots.
 6. For each line, execute:
@@ -339,8 +346,9 @@ write time: two racing transactions cannot both decrement the last unit.
 `store/tests.py::ConcurrencyTests` starts 10 threads with a barrier against 5
 units of stock. Exactly 5 orders succeed, inventory reaches 0, and no negative
 stock is possible. The test passes consistently (verified across repeated runs).
-SQLite write-lock contention is retried inside the service; PostgreSQL uses row
-locks.
+SQLite write-lock contention is retried inside the service; PostgreSQL and MySQL
+use row locks. The same-cart concurrency test checks that one cart produces at
+most one order. Tests on the actual hosted MySQL version are still required.
 
 Cancellation restores stock inside a locked transaction and only for orders that
 were not already cancelled, preventing double restoration.
@@ -359,11 +367,11 @@ were not already cancelled, preventing double restoration.
 | Least privilege | Sellers cannot ship or cancel; only customers can check out; only admins can change seller status, categories or order lifecycle. |
 | Input safety | ORM parameterisation, Django form/JSON validation, HTML auto-escaping, CSRF, quantity/price bounds. |
 | Secrets | Environment variables only; `.env` ignored; no keys in repository. |
-| Transport | HTTPS via Render, HSTS, SSL redirect, secure cookies, nosniff, frame deny, referrer policy in production. |
+| Transport | HTTPS must be configured on cPanel; production settings enable HSTS, SSL redirect, secure cookies, nosniff, frame deny and referrer policy. |
 | Webhook | HMAC-SHA256 with constant-time comparison. |
 
-The demo accounts use known passwords **for marking only**; the deployment guide
-explains changing them.
+Demo accounts have publicly known passwords and belong only on disposable,
+non-public test databases.
 
 ---
 
@@ -441,12 +449,8 @@ The suite is `store/tests.py`; run:
 FAST_TESTS=1 python manage.py test store
 ```
 
-Result:
-
-```
-Ran 61 tests in 3.849s
-OK
-```
+The command reports the current test count and result. The suite has been run
+locally on SQLite; it must also be run against the intended hosted database.
 
 Coverage by area:
 
@@ -466,7 +470,8 @@ Coverage by area:
 | Concurrency | 10 threads, 5 units: exactly 5 sales, stock 0 |
 | Seed | minimum counts for every required entity |
 
-Manual smoke tests covered every page as anonymous, customer, seller and admin.
+The included application screenshots are evidence of local views, not evidence
+of a live deployment.
 
 ---
 
@@ -476,53 +481,43 @@ Manual smoke tests covered every page as anonymous, customer, seller and admin.
 
 | Item | Value |
 |---|---|
-| Host | Render web service (Python, free tier) |
-| Database | Render PostgreSQL / Neon PostgreSQL |
-| Start command | `gunicorn marketplace_project.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120` |
-| Build command | `bash build.sh` (install, collectstatic, migrate, idempotent seed) |
+| Host | cPanel shared hosting with Passenger (to be verified) |
+| Database | MySQL/MariaDB (to be provisioned and verified) |
+| WSGI entry point | `passenger_wsgi.py`, callable `application` |
+| Setup | Install dependencies, run `migrate` and `collectstatic` |
 | Health check | `/healthz` → JSON with database status |
 | Static files | WhiteNoise + `CompressedStaticFilesStorage` |
-| HTTPS | Automatic Render certificate; HSTS + secure cookies + SSL redirect |
-| Secrets | Render environment variables only |
+| HTTPS | Configure a valid certificate in cPanel; production settings enforce HTTPS |
+| Secrets | cPanel environment variables; never commit them |
 
 Environment variables (full table in `docs/DEPLOYMENT.md`):
 `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS`,
-`DJANGO_CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`, `MOCK_GATEWAY_SECRET`,
-`SEED_DEMO`.
+`DJANGO_CSRF_TRUSTED_ORIGINS`, `DB_ENGINE`, `DB_NAME`, `DB_USER`,
+`DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `MOCK_GATEWAY_SECRET`.
 
 ### 11.2 Live evidence
 
 > **Status:** the application screenshots in §9 are included in
 > `docs/screenshots/`. The hosting-dashboard screenshots below must be captured
-> after deploying with the account that owns the Render/Neon resources; the
-> repository already contains `render.yaml`, `build.sh`, `Procfile` and
-> `Dockerfile`, and `docs/DEPLOYMENT.md` gives the exact steps.
+> after deploying with the account that owns the cPanel resources. No public URL,
+> hosted database or hosting-dashboard screenshots have been verified here.
 
 | Evidence to capture | Target file |
 |---|---|
 | Live storefront over HTTPS | `screenshots/20-live-home.png` |
-| Render web service dashboard (Live + URL) | `screenshots/21-render-service.png` |
-| Render deploy log (migrate/seed) | `screenshots/22-render-deploy-log.png` |
-| Render environment variables (values hidden) | `screenshots/23-render-env.png` |
-| Render PostgreSQL dashboard | `screenshots/24-render-database.png` |
+| cPanel Python application dashboard | `screenshots/21-cpanel-app.png` |
+| Migration and static collection output | `screenshots/22-cpanel-setup.png` |
+| cPanel environment variables (values hidden) | `screenshots/23-cpanel-env.png` |
+| cPanel MySQL database dashboard (secrets hidden) | `screenshots/24-cpanel-database.png` |
 | Health check JSON | `screenshots/25-healthz.png` |
 | GitHub repository (no `.env`) | `screenshots/26-github-repo.png` |
 
 ### 11.3 Reproducing the deployment
 
-1. Push the repository to GitHub (already published at
-   <https://github.com/joelleruk-lab/smart-ecommerce-marketplace>).
-2. In Render: **New → Blueprint**, select the repository; `render.yaml` creates
-   the web service and PostgreSQL. The one-click URL is
-   <https://render.com/deploy?repo=https://github.com/joelleruk-lab/smart-ecommerce-marketplace>.
-3. Add `DATABASE_URL` if you use Neon instead of Render Postgres.
-4. Deploy and open `/healthz`.
-5. Log in with the demo accounts and run the verification checklist in
-   `docs/DEPLOYMENT.md` §6.
-
-The deployment files are production-oriented: `DEBUG=False`, secret-key
-environment variable, PostgreSQL SSL, HSTS, two Gunicorn workers and a health
-check. No secret is committed.
+Follow `docs/DEPLOYMENT.md` to provision the database, configure Passenger and
+environment variables, migrate, collect static files, restart and verify HTTPS.
+Run the end-to-end checks on the actual host, then record the URL and capture
+the evidence above with secrets hidden.
 
 ---
 
@@ -542,12 +537,13 @@ check. No secret is committed.
 | Role-based access control | 5 | `permissions.py`, `api_auth.py`, ownership tests |
 | Responsive UI with all views | 6 | screenshots, templates |
 | Admin charts + order tracking | 4 | Chart.js dashboard/reports, timeline |
-| Live deployment over HTTPS | 10 | Render config + screenshots (add after deploy) |
-| Online database + working features | 6 | `/healthz`, live screenshots |
-| Secrets in platform env vars | 2 | `.env.example`, Render env screenshot |
-| Hosting dashboard screenshots | 3 | `docs/screenshots/21–26` |
-| Report: ERD, normalisation, decisions | 6 | This report §4, §7 |
-| Report: screenshots of app/deployment | 4 | §9, §11 |
+| Live deployment over HTTPS | 4 | Pending: public URL and HTTPS verification |
+| Online database + working features | 6 | Pending: live `/healthz` and end-to-end checks |
+| Secrets in platform env vars | 2 | Pending: cPanel environment configuration |
+| Hosting dashboard screenshots | 3 | Pending: §11 evidence |
+| Report: ERD and normalisation | 4 | This report §4 |
+| Report: design decisions | 2 | This report §7 |
+| Report: screenshots of app/deployment | 2 | Local screenshots in §9; live evidence pending |
 | Swagger/OpenAPI or Postman | 2 | `docs/openapi.yaml`, `docs/postman_collection.json` |
 
 ---
@@ -578,12 +574,10 @@ mock-up. The schema is normalised to 3NF with explicit integrity constraints;
 checkout is transactionally safe under concurrency; historical prices are
 immutable; payments and order state are auditable; and the three roles see
 exactly the functionality they need. The same rules are enforced in the HTML
-interface and the JSON API, and 58 automated tests verify the critical paths.
+interface and the JSON API, and automated tests exercise the critical paths.
 
-Deployment artifacts are complete and production-oriented. The final step is to
-publish the repository, create the Render/Neon resources with your accounts, and
-replace the URL and hosting screenshots in §11 — the application code, database
-migrations, seed data and monitoring endpoint are ready for that deployment.
+The remaining deployment work is to provision cPanel and MySQL, validate the
+application on the actual host, and add the URL and hosting screenshots in §11.
 
 ---
 
@@ -605,7 +599,7 @@ python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py seed_demo
+python manage.py seeddemodata
 python manage.py runserver
 ```
 
@@ -627,7 +621,5 @@ store/                 models, services, API, views, forms, templates, tests
 web/                   CSS, JS, images, seed art, Chart.js
 docs/                  ERD, report, OpenAPI, Postman, deployment, payments, screenshots
 scripts/               ERD/architecture/Postman generators, smoke tests
-render.yaml            Render blueprint
-build.sh               production build pipeline
-Dockerfile             container image
+passenger_wsgi.py      cPanel Passenger entry point
 ```

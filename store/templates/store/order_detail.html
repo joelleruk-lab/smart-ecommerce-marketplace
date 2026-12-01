@@ -7,7 +7,7 @@
       <div>
         <span class="eyebrow">ORDER TRACKING</span>
         <h1>{{ order.reference }}</h1>
-        <p class="muted">Placed {{ order.created_at|date:"M j, Y · g:i a" }} · {{ order.item_count }} item{{ order.item_count|pluralize }} · UGX {{ order.total_amount|floatformat:0 }}</p>
+        <p class="muted">Placed {{ order.created_at|date:"M j, Y · g:i a" }}{% if not is_seller_view %} · {{ order.item_count }} item{{ order.item_count|pluralize }} · UGX {{ order.total_amount|floatformat:0 }}{% endif %}</p>
       </div>
       <div class="order-detail-status">
         <span class="status-badge status-{{ order.status|lower }}">{{ order.get_status_display }}</span>
@@ -43,14 +43,14 @@
               {% endfor %}
             </tbody>
           </table></div>
-          <div class="order-totals">
+          {% if not is_seller_view %}<div class="order-totals">
             <div class="summary-row"><span>Subtotal</span><strong>UGX {{ order.subtotal|floatformat:0 }}</strong></div>
             <div class="summary-row"><span>Shipping</span><strong>UGX {{ order.shipping_fee|floatformat:0 }}</strong></div>
             <div class="summary-row summary-total"><span>Total</span><strong>UGX {{ order.total_amount|floatformat:0 }}</strong></div>
-          </div>
+          </div>{% endif %}
         </div>
 
-        <div class="panel">
+        {% if not is_seller_view %}<div class="panel">
           <h2>Status history</h2>
           <ul class="event-list">
             {% for event in status_events %}
@@ -59,7 +59,7 @@
               <li><span class="event-dot"></span><div><strong>Order created</strong><span>{{ order.created_at|date:"M j, Y · g:i a" }}</span></div></li>
             {% endfor %}
           </ul>
-        </div>
+        </div>{% endif %}
 
         {% if order.customer_id == user.pk %}
           <div class="panel">
@@ -100,7 +100,7 @@
       </div>
 
       <aside class="order-detail-side">
-        <div class="panel">
+        {% if not is_seller_view %}<div class="panel">
           <h2>Payment</h2>
           {% if payment %}
             <dl class="detail-list">
@@ -112,7 +112,7 @@
               {% if payment.paid_at %}<dt>Paid</dt><dd>{{ payment.paid_at|date:"M j, Y · g:i a" }}</dd>{% endif %}
             </dl>
           {% else %}<p class="muted">No payment record.</p>{% endif %}
-        </div>
+        </div>{% endif %}
         <div class="panel">
           <h2>Shipment</h2>
           {% if shipment %}

@@ -99,13 +99,14 @@ erDiagram
 | **3NF** | Non-key attributes depend only on the key. Examples: the seller's store name is stored once in `seller_profiles`, not repeated on every product; a product's stock is in `inventory`, not in `products`; a payment's status is in `payments`, not duplicated on `orders`; a user's role is stored only in `users`, never copied to profiles. |
 | **Controlled denormalisation** | `order_items` intentionally stores `product_name_snapshot`, `sku_snapshot`, `seller_name_snapshot` and `unit_price_snapshot`. These are **historical facts** about a purchase, not copies of mutable catalogue data. Without them, editing a product price would rewrite the meaning of past orders. |
 
-Derived values such as a line total (`unit_price_snapshot × quantity`), a cart
-subtotal, average rating and revenue are computed by queries rather than stored,
-removing update anomalies.
+Line totals (`unit_price_snapshot × quantity`), cart subtotals, average ratings
+and revenue are computed by queries. Order subtotal, shipping fee and total are
+stored as historical checkout amounts alongside the line snapshots.
 
 ## 3. Integrity constraints
 
-Database-level constraints (enforced on SQLite and PostgreSQL):
+Database-level constraints (SQLite, PostgreSQL and supported MySQL/MariaDB
+versions; the hosted database must still be tested):
 
 | Table | Constraint | Purpose |
 |---|---|---|
@@ -120,8 +121,8 @@ Database-level constraints (enforced on SQLite and PostgreSQL):
 | `order_items` | unique `(order, product)` | A product appears once per order. |
 | `reviews` | `rating BETWEEN 1 AND 5` | Rating scale. |
 | `reviews` | unique `(customer, product)` | One review per buyer per product. |
-| `product_images` | partial unique `(product) WHERE is_primary` | At most one primary image. |
-| `disputes` | partial unique `(order) WHERE status IN ('OPEN','UNDER_REVIEW')` | One open dispute per order. |
+| `product_images` | unique generated product ID for primary images, otherwise NULL | At most one primary image. |
+| `disputes` | unique generated order ID for active disputes, otherwise NULL | One open dispute per order. |
 | `payments` | `amount >= 0` | No negative payments. |
 
 Lifecycle transitions are additionally enforced in
@@ -144,7 +145,7 @@ Cancelling restores stock exactly once; payment success is the only path to
 | `product_cat_price_idx` | `category_id, price` | Category + price-range browse |
 | `product_price_idx` | `price` | Price-range filter |
 | `product_seller_active_idx` | `seller_id, is_active` | Seller catalogue |
-| `product_name_idx` | `name` | Keyword/prefix search |
+| `product_name_idx` | `name` | Name ordering and prefix search where supported |
 | `inventory_stock_idx` | `stock_quantity` | Low-stock report |
 | `order_customer_status_idx` | `customer_id, status, created_at` | Customer order history |
 | `order_status_created_idx` | `status, created_at` | Admin queues, revenue periods |
@@ -153,8 +154,12 @@ Cancelling restores stock exactly once; payment success is the only path to
 | `order_item_seller_idx` | `seller_id` | Sales per seller |
 | `review_product_idx` | `product_id, created_at` | Product reviews |
 
-Keyword search uses `icontains` for portability. On PostgreSQL it can be
-upgraded to `SearchVector` + a GIN index without changing the API.
+Keyword search uses `icontains` with a leading wildcard for portability; a
+normal B-tree name index generally does not accelerate that search. Full-text
+or trigram indexing would be needed to improve keyword search at scale. The
+API also accepts `name_prefix`, implemented with `istartswith`, for a
+potentially indexable name-prefix query. Index use depends on the database
+collation and query plan; check `EXPLAIN` on the deployed MySQL instance.
 
 ## 5. Sample indexed queries
 

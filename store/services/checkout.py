@@ -20,7 +20,7 @@ Guarantees
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import time
 import uuid
 
@@ -76,7 +76,7 @@ def create_order(**kwargs) -> CheckoutResult:
             return _create_order_once(**kwargs)
         except OperationalError as exc:
             last_error = exc
-            if connection.vendor != 'sqlite' or attempt == 5:
+            if connection.vendor != 'sqlite' or 'locked' not in str(exc).lower() or attempt == 5:
                 raise
             time.sleep(0.05 * (attempt + 1))
     raise last_error  # pragma: no cover - defensive
@@ -94,19 +94,18 @@ def _create_order_once(
     expected_total: Decimal | str | None = None,
 ) -> CheckoutResult:
     """Turn a cart into a PENDING order and decrement stock atomically."""
-    items = list(
-        cart.items.select_related('product', 'product__seller', 'product__inventory').order_by('product_id')
-    )
-    if not items:
-        raise CheckoutError('Your cart is empty.', 'empty_cart')
-
     if not all(str(value).strip() for value in (full_name, phone, address, city)):
         raise CheckoutError('Delivery name, phone, address and city are required.', 'invalid_shipping')
 
-    product_ids = sorted(item.product_id for item in items)
-
     try:
         with transaction.atomic():
+            cart = Cart.objects.select_for_update().get(pk=cart.pk)
+            if cart.user_id != user.pk or not user.is_customer:
+                raise CheckoutError('Only the customer who owns this cart can check out.', 'invalid_cart')
+            items = list(cart.items.order_by('product_id'))
+            if not items:
+                raise CheckoutError('Your cart is empty.', 'empty_cart')
+            product_ids = [item.product_id for item in items]
             # Lock inventory rows.  ``order_by`` gives a deterministic lock
             # order, preventing deadlocks between concurrent checkouts.
             locked = list(
@@ -124,7 +123,10 @@ def _create_order_once(
             products = {
                 product.pk: product
                 for product in Product.objects.select_related('seller', 'category')
-                .filter(pk__in=product_ids, is_active=True, seller__is_approved=True, seller__is_suspended=False)
+                .filter(
+                    pk__in=product_ids, is_active=True, category__is_active=True,
+                    seller__is_approved=True, seller__is_suspended=False,
+                )
             }
             if len(products) != len(product_ids):
                 raise CheckoutError(
@@ -157,8 +159,10 @@ def _create_order_once(
             if expected_total is not None:
                 try:
                     expected = Decimal(str(expected_total)).quantize(Decimal('0.01'))
-                except Exception as exc:  # noqa: BLE001 - surfaced as a validation error
+                except (InvalidOperation, TypeError, ValueError) as exc:
                     raise CheckoutError('Invalid expected total.', 'invalid_total') from exc
+                if not expected.is_finite():
+                    raise CheckoutError('Invalid expected total.', 'invalid_total')
                 if expected != total:
                     raise CheckoutError(
                         'Prices changed while you were checking out. Please review your cart.',

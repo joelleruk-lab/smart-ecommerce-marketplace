@@ -8,6 +8,7 @@ PENDING payment, then apply a verified callback.
 
 from __future__ import annotations
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
@@ -32,11 +33,11 @@ def process_mock_payment(order: Order, *, outcome: str = 'success', by=None) -> 
         raise PaymentError('Outcome must be "success" or "failure".', 'invalid_outcome')
 
     with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=order.pk)
         try:
             payment = Payment.objects.select_for_update().get(order=order)
         except Payment.DoesNotExist as exc:
             raise PaymentError('No payment record exists for this order.', 'not_found') from exc
-        order = Order.objects.select_for_update().get(pk=order.pk)
 
         if payment.status == 'PAID':
             return payment
@@ -63,7 +64,7 @@ def process_mock_payment(order: Order, *, outcome: str = 'success', by=None) -> 
             payment.save()
             try:
                 order.transition_to('PAID', changed_by=by, note='Mock gateway charge succeeded.')
-            except Exception as exc:  # transaction rolls back both writes
+            except ValidationError as exc:
                 raise PaymentError('Could not mark the order as paid.', 'invalid_transition') from exc
         else:
             payment.status = 'FAILED'

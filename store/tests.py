@@ -13,19 +13,30 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from io import BytesIO
 import hmac
 import hashlib
 import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import threading
 import time
+from datetime import datetime
+from unittest.mock import patch
+from urllib.error import URLError
 
+from PIL import Image
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.db import IntegrityError, OperationalError, close_old_connections, transaction
-from django.test import TestCase, TransactionTestCase
+from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
+
+from marketplace_project.settings import _database_config
 
 from .models import (
     ApiToken,
@@ -40,6 +51,7 @@ from .models import (
     OrderStatusEvent,
     Payment,
     Product,
+    ProductImage,
     Review,
     SellerProfile,
 )
@@ -172,6 +184,21 @@ class SchemaConstraintTests(MarketplaceBaseTest):
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 ProductImage.objects.create(product=self.product, external_url='https://example.com/b.jpg', is_primary=True)
+        ProductImage.objects.create(product=self.product, external_url='https://example.com/c.jpg')
+        ProductImage.objects.create(product=self.product, external_url='https://example.com/d.jpg')
+
+    def test_only_one_active_dispute_per_order(self):
+        order, _, _ = make_order(self.customer, self.product)
+        dispute = Dispute.objects.create(order=order, raised_by=self.customer, reason='OTHER', description='First')
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Dispute.objects.create(
+                    order=order, raised_by=self.customer, reason='OTHER',
+                    description='Second', status='UNDER_REVIEW',
+                )
+        dispute.status = 'RESOLVED'
+        dispute.save()
+        Dispute.objects.create(order=order, raised_by=self.customer, reason='OTHER', description='Second')
 
     def test_order_line_price_snapshot_survives_product_price_change(self):
         order, item, _ = make_order(self.customer, self.product, quantity=2)
@@ -209,8 +236,25 @@ class SchemaConstraintTests(MarketplaceBaseTest):
 
 
 class SeedDataTests(TestCase):
+    def setUp(self):
+        self.photo_directory = TemporaryDirectory()
+        self.addCleanup(self.photo_directory.cleanup)
+        self.photo_dir = Path(self.photo_directory.name) / 'demo-photos'
+        photo_patch = patch('store.management.commands.seed_photo_demo.PHOTO_DIR', self.photo_dir)
+        photo_patch.start()
+        self.addCleanup(photo_patch.stop)
+        buffer = BytesIO()
+        Image.new('RGB', (2, 2), 'red').save(buffer, format='PNG')
+        self.photo_data = buffer.getvalue()
+        download_patch = patch(
+            'store.management.commands.seed_photo_demo.urlopen',
+            side_effect=lambda *args, **kwargs: BytesIO(self.photo_data),
+        )
+        self.download = download_patch.start()
+        self.addCleanup(download_patch.stop)
+
     def test_seed_command_meets_minimum_counts(self):
-        call_command('seed_demo', '--reset', verbosity=0)
+        call_command('seeddemodata', '--reset', verbosity=0)
         self.assertGreaterEqual(Category.objects.count(), 5)
         self.assertGreaterEqual(SellerProfile.objects.count(), 8)
         self.assertGreaterEqual(Product.objects.count(), 30)
@@ -221,6 +265,122 @@ class SeedDataTests(TestCase):
         self.assertTrue(Payment.objects.filter(status='PAID').exists())
         self.assertTrue(Order.objects.filter(status='DELIVERED').exists())
         self.assertTrue(Inventory.objects.filter(stock_quantity__lte=5).exists())
+        product_count = Product.objects.count()
+        call_command('seeddemodata', verbosity=0)
+        self.assertEqual(Product.objects.count(), product_count)
+
+    def test_photo_demo_adds_local_images_and_preserves_existing_data_on_rerun(self):
+        from store.management.commands.seed_photo_demo import PRODUCTS
+
+        call_command('seeddemodata', verbosity=0)
+        old_count = Product.objects.count()
+        call_command('seed_photo_demo', verbosity=0)
+        self.assertEqual(Product.objects.count(), old_count + 10)
+        for name, _, _, _, stock, _, photo in PRODUCTS:
+            product = Product.objects.get(name=name)
+            self.assertEqual(product.inventory.stock_quantity, stock)
+            image = product.images.get(is_primary=True)
+            self.assertEqual(image.external_url, f'{settings.STATIC_URL}images/demo-photos/{photo}')
+            with Image.open(self.photo_dir / photo) as downloaded:
+                self.assertEqual(downloaded.format, 'JPEG')
+                downloaded.verify()
+        self.assertEqual(self.download.call_count, 10)
+
+        product = Product.objects.get(name=PRODUCTS[0][0])
+        self.assertContains(
+            self.client.get(reverse('product_detail', args=(product.pk,))),
+            product.display_image_url,
+        )
+        product.inventory.stock_quantity = 2
+        product.inventory.save()
+        image = product.images.get(is_primary=True)
+        image.alt_text = 'Changed by seller'
+        image.save()
+        (self.photo_dir / PRODUCTS[0][6]).unlink()
+        call_command('seed_photo_demo', verbosity=0)
+        self.assertEqual(self.download.call_count, 11)
+        self.assertTrue((self.photo_dir / PRODUCTS[0][6]).is_file())
+        self.assertEqual(Product.objects.count(), old_count + 10)
+        self.assertEqual(ProductImage.objects.filter(product=product).count(), 1)
+        product.inventory.refresh_from_db()
+        image.refresh_from_db()
+        self.assertEqual(product.inventory.stock_quantity, 2)
+        self.assertEqual(image.alt_text, 'Changed by seller')
+
+    def test_photo_demo_does_not_overwrite_an_existing_name(self):
+        from store.management.commands.seed_photo_demo import PRODUCTS
+
+        call_command('seeddemodata', verbosity=0)
+        existing = Product.objects.create(
+            name=PRODUCTS[0][0], seller=SellerProfile.objects.get(user__username='techhub'),
+            category=Category.objects.get(slug='electronics-tech'),
+            description='Existing listing', price=1234,
+        )
+        Inventory.objects.create(product=existing, stock_quantity=3)
+        call_command('seed_photo_demo', verbosity=0)
+        existing.refresh_from_db()
+        self.assertEqual(existing.description, 'Existing listing')
+        self.assertEqual(existing.inventory.stock_quantity, 3)
+        self.assertFalse(existing.images.exists())
+        self.assertEqual(Product.objects.filter(name=existing.name).count(), 1)
+
+    def test_photo_demo_requires_prerequisites_before_writing(self):
+        with self.assertRaisesRegex(CommandError, 'Categories:'):
+            call_command('seed_photo_demo', verbosity=0)
+        self.assertFalse(Product.objects.exists())
+        self.download.assert_not_called()
+
+    def test_photo_demo_download_failure_is_reported_and_retry_succeeds(self):
+        call_command('seeddemodata', verbosity=0)
+        product_count = Product.objects.count()
+        self.download.side_effect = [BytesIO(self.photo_data), URLError('offline')]
+        with self.assertRaisesRegex(CommandError, 'Could not download photo bananas.jpg.*offline'):
+            call_command('seed_photo_demo', verbosity=0)
+        self.assertEqual(Product.objects.count(), product_count)
+        self.assertEqual(sorted(path.name for path in self.photo_dir.iterdir()), ['carrots.jpg'])
+        self.download.reset_mock()
+        self.download.side_effect = lambda *args, **kwargs: BytesIO(self.photo_data)
+        call_command('seed_photo_demo', verbosity=0)
+        self.assertEqual(self.download.call_count, 9)
+        self.assertEqual(Product.objects.count(), product_count + 10)
+
+
+class DatabaseConfigurationTests(SimpleTestCase):
+    def test_mysql_configuration_uses_separate_environment_values(self):
+        with patch.dict(os.environ, {
+            'DB_ENGINE': 'mysql', 'DB_NAME': 'market', 'DB_USER': 'market',
+            'DB_PASSWORD': 'password#with@symbols', 'DB_HOST': 'db.example',
+            'DB_PORT': '3307',
+        }, clear=True):
+            config = _database_config()
+        self.assertEqual(config['ENGINE'], 'django.db.backends.mysql')
+        self.assertEqual(config['NAME'], 'market')
+        self.assertEqual(config['USER'], 'market')
+        self.assertEqual(config['PASSWORD'], 'password#with@symbols')
+        self.assertEqual(config['HOST'], 'db.example')
+        self.assertEqual(config['PORT'], '3307')
+        self.assertEqual(config['OPTIONS']['charset'], 'utf8mb4')
+
+    def test_mysql_requires_credentials_and_conflicting_settings_fail(self):
+        with patch.dict(os.environ, {'DB_ENGINE': 'mysql'}, clear=True):
+            with self.assertRaisesRegex(ValueError, 'DB_PASSWORD'):
+                _database_config()
+        with patch.dict(os.environ, {'DB_ENGINE': 'mysql', 'DB_NAME': '', 'DB_PASSWORD': 'test'}, clear=True):
+            with self.assertRaisesRegex(ValueError, 'DB_NAME'):
+                _database_config()
+        with patch.dict(os.environ, {'DB_ENGINE': 'mysql', 'DATABASE_URL': 'sqlite:///tmp/db'}, clear=True):
+            with self.assertRaisesRegex(ValueError, 'either DATABASE_URL or DB_ENGINE'):
+                _database_config()
+
+    def test_mysql_defaults_and_local_sqlite(self):
+        with patch.dict(os.environ, {'DB_ENGINE': 'mysql', 'DB_PASSWORD': 'test'}, clear=True):
+            config = _database_config()
+        self.assertEqual(config['NAME'], 'destin_jojo')
+        self.assertEqual(config['USER'], 'destin_jojo')
+        self.assertEqual(config['HOST'], 'localhost')
+        self.assertEqual(config['PORT'], '3306')
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(_database_config()['ENGINE'], 'django.db.backends.sqlite3')
 
 
 # ---------------------------------------------------------------------------
@@ -262,6 +422,12 @@ class AuthenticationTests(MarketplaceBaseTest):
             'password': 'TestPass#2026',
         })
         self.assertEqual(response.status_code, 200)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_blocking_an_existing_session_revokes_access(self):
+        self.client.force_login(self.customer)
+        User.objects.filter(pk=self.customer.pk).update(is_blocked=True)
+        self.assertEqual(self.client.get(reverse('account')).status_code, 302)
         self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_customer_cannot_open_seller_or_admin_area(self):
@@ -369,6 +535,13 @@ class CatalogueTests(MarketplaceBaseTest):
         inactive = make_product(self.seller, self.category, name='Old Model', active=False)
         self.assertEqual(self.client.get(reverse('product_detail', args=(inactive.pk,))).status_code, 404)
 
+    def test_invalid_price_filter_is_reported(self):
+        response = self.client.get('/api/v1/products', {'min_price': 'NaN'})
+        self.assertEqual(response.status_code, 400)
+        response = self.client.get(reverse('shop'), {'min_price': 'NaN'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Enter a valid non-negative price')
+
 
 class CartTests(MarketplaceBaseTest):
     def setUp(self):
@@ -475,6 +648,17 @@ class CheckoutTests(MarketplaceBaseTest):
         cart = Cart.objects.create(user=self.customer)
         add_item(cart, self.product, 3)
         self.assertEqual(cart_total(cart), Decimal('150000.00'))
+
+    def test_checkout_rejects_inactive_category_and_non_customers(self):
+        self._cart_with(1)
+        self.category.is_active = False
+        self.category.save()
+        self._checkout()
+        self.assertFalse(Order.objects.exists())
+        self.category.is_active = True
+        self.category.save()
+        self.client.force_login(self.seller_user)
+        self.assertEqual(self.client.get(reverse('checkout')).status_code, 403)
 
 
 # ---------------------------------------------------------------------------
@@ -605,6 +789,30 @@ class SellerTests(MarketplaceBaseTest):
         self.assertContains(response, own_order.reference)
         self.assertNotContains(response, other_order.reference)
 
+    def test_seller_cannot_see_other_seller_order_totals_or_payment(self):
+        order, _, payment = make_order(self.customer, self.product, status='PAID')
+        _, other = make_seller('foreignseller', 'Foreign Store')
+        foreign_product = make_product(other, self.category, name='Foreign secret', price='123456.00')
+        OrderItem.objects.create(
+            order=order, product=foreign_product, seller=other,
+            product_name_snapshot=foreign_product.name, sku_snapshot=foreign_product.sku,
+            seller_name_snapshot=other.store_name, quantity=1, unit_price_snapshot=foreign_product.price,
+        )
+        order.total_amount = Decimal('173456.00')
+        order.subtotal = order.total_amount
+        order.save()
+        payment.amount = order.total_amount
+        payment.save()
+        Dispute.objects.create(order=order, raised_by=self.customer, reason='OTHER', description='Private complaint')
+        self.client.force_login(self.seller_user)
+        for url in (reverse('seller_dashboard'), reverse('seller_orders'), reverse('order_detail', args=(order.pk,))):
+            response = self.client.get(url)
+            self.assertNotContains(response, '173456')
+            self.assertNotContains(response, 'Foreign secret')
+            self.assertNotContains(response, payment.transaction_ref)
+            self.assertNotContains(response, 'Private complaint')
+
+
 
 class AdminTests(MarketplaceBaseTest):
     def setUp(self):
@@ -722,6 +930,13 @@ class ApiTests(MarketplaceBaseTest):
         self.assertEqual(data['results'][0]['name'], 'Smart Speaker')
         self.assertEqual(data['results'][0]['price'], '50000.00')
 
+    def test_api_name_prefix_search(self):
+        response = self.client.get('/api/v1/products', {'name_prefix': 'smart'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['data']['pagination']['total'], 1)
+        response = self.client.get('/api/v1/products', {'name_prefix': 'speaker'})
+        self.assertEqual(response.json()['data']['pagination']['total'], 0)
+
     def test_api_cart_checkout_payment_and_tracking(self):
         token = self.login()
         response = self.client.post(
@@ -784,6 +999,71 @@ class ApiTests(MarketplaceBaseTest):
         )
         self.assertEqual(response.status_code, 404)
 
+    def test_api_rejects_invalid_numeric_inputs(self):
+        token = self.login('seller1', 'TestPass#2026')
+        for price in ('NaN', 'Infinity', '1.234'):
+            response = self.client.patch(
+                f'/api/v1/seller/products/{self.product.pk}',
+                data=json.dumps({'price': price}), content_type='application/json', **self.auth(token),
+            )
+            self.assertEqual(response.status_code, 400)
+        token = self.login()
+        response = self.client.post(
+            '/api/v1/cart/items',
+            data=json.dumps({'product_id': self.product.pk, 'quantity': 1.5}),
+            content_type='application/json', **self.auth(token),
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_api_seller_order_does_not_expose_payment_or_disputes(self):
+        order, _, _ = make_order(self.customer, self.product)
+        Dispute.objects.create(order=order, raised_by=self.customer, reason='OTHER', description='Private complaint')
+        token = self.login('seller1', 'TestPass#2026')
+        response = self.client.get(f'/api/v1/orders/{order.pk}', **self.auth(token))
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()['data']
+        self.assertIsNone(payload['payment'])
+        self.assertNotIn('disputes', payload)
+
+    def test_api_checkout_validates_delivery_fields(self):
+        token = self.login()
+        CartItem.objects.create(cart=Cart.objects.create(user=self.customer), product=self.product, quantity=1)
+        response = self.client.post(
+            '/api/v1/orders',
+            data=json.dumps({'full_name': None, 'phone': '123', 'address': 'Road', 'city': 'Kampala'}),
+            content_type='application/json', **self.auth(token),
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Order.objects.exists())
+
+    def test_dispute_requires_paid_order_in_html_and_api(self):
+        order, _, _ = make_order(self.customer, self.product, status='PENDING', payment_status='PENDING')
+        self.client.force_login(self.customer)
+        self.client.post(reverse('order_dispute', args=(order.pk,)), {
+            'reason': 'OTHER', 'description': 'A problem with my order.',
+        })
+        self.assertFalse(Dispute.objects.exists())
+        token = self.login()
+        response = self.client.post(
+            f'/api/v1/orders/{order.pk}/disputes',
+            data=json.dumps({'reason': 'OTHER', 'description': 'A problem with my order.'}),
+            content_type='application/json', **self.auth(token),
+        )
+        self.assertEqual(response.status_code, 409)
+        process_mock_payment(order)
+        response = self.client.post(
+            f'/api/v1/orders/{order.pk}/disputes',
+            data=json.dumps({'reason': 'OTHER', 'description': 'A problem with my order.'}),
+            content_type='application/json', **self.auth(token),
+        )
+        self.assertEqual(response.status_code, 201)
+        response = self.client.post(
+            f'/api/v1/orders/{order.pk}/disputes',
+            data=json.dumps({'reason': 'OTHER', 'description': 'Another problem with my order.'}),
+            content_type='application/json', **self.auth(token),
+        )
+        self.assertEqual(response.status_code, 409)
+
     def test_api_verified_review_only(self):
         token = self.login()
         response = self.client.post(
@@ -811,6 +1091,20 @@ class ApiTests(MarketplaceBaseTest):
         response = self.client.get('/api/v1/admin/reports/summary', **self.auth(admin_token))
         self.assertEqual(response.status_code, 200)
         self.assertIn('revenue', response.json()['data'])
+
+    def test_api_revenue_includes_the_whole_end_date_and_rejects_bad_dates(self):
+        order, _, _ = make_order(self.customer, self.product)
+        when = timezone.make_aware(datetime(2026, 11, 12, 15, 30))
+        Order.objects.filter(pk=order.pk).update(created_at=when)
+        token = self.login('admin', 'AdminPass#2026')
+        response = self.client.get('/api/v1/admin/reports/revenue', {
+            'from': '2026-11-12', 'to': '2026-11-12', 'period': 'day',
+        }, **self.auth(token))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['data'][0]['revenue'], '50000.00')
+        for invalid in ('not-a-date', '2026-02-31'):
+            response = self.client.get('/api/v1/admin/reports/revenue', {'to': invalid}, **self.auth(token))
+            self.assertEqual(response.status_code, 400)
 
     def test_api_webhook_signature_is_verified(self):
         order, _, payment = make_order(self.customer, self.product, status='PENDING', payment_status='PENDING')
@@ -889,3 +1183,31 @@ class ConcurrencyTests(TransactionTestCase):
         self.product.inventory.refresh_from_db()
         self.assertEqual(self.product.inventory.stock_quantity, 0)
         self.assertEqual(OrderItem.objects.count(), 5)
+
+    def test_same_cart_cannot_be_checked_out_twice(self):
+        buyer = self.buyers[0]
+        start = threading.Barrier(2)
+
+        def checkout_same_cart(_):
+            close_old_connections()
+            try:
+                cart = Cart.objects.get(user=buyer)
+                start.wait(timeout=10)
+                try:
+                    create_order(
+                        user=buyer, cart=cart, full_name='Buyer', phone='+256700000000',
+                        address='12 Race Road', city='Kampala',
+                    )
+                    return True
+                except CheckoutError as exc:
+                    self.assertEqual(exc.code, 'empty_cart')
+                    return False
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            results = list(executor.map(checkout_same_cart, range(2)))
+        self.assertEqual(sum(results), 1)
+        self.assertEqual(Order.objects.count(), 1)
+        self.product.inventory.refresh_from_db()
+        self.assertEqual(self.product.inventory.stock_quantity, 4)

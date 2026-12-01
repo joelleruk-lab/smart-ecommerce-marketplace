@@ -99,6 +99,7 @@ def add_item(cart: Cart, product, quantity: int = 1) -> CartItem:
 
 def update_item(cart: Cart, product, quantity: int) -> CartItem | None:
     with transaction.atomic():
+        cart = Cart.objects.select_for_update().get(pk=cart.pk)
         item = CartItem.objects.filter(cart=cart, product=product).first()
         if item is None:
             raise CartError('That product is not in your cart.', 'not_in_cart')
@@ -112,12 +113,16 @@ def update_item(cart: Cart, product, quantity: int) -> CartItem | None:
 
 
 def remove_item(cart: Cart, product) -> bool:
-    deleted, _ = CartItem.objects.filter(cart=cart, product=product).delete()
+    with transaction.atomic():
+        cart = Cart.objects.select_for_update().get(pk=cart.pk)
+        deleted, _ = CartItem.objects.filter(cart=cart, product=product).delete()
     return bool(deleted)
 
 
 def clear(cart: Cart) -> None:
-    cart.items.all().delete()
+    with transaction.atomic():
+        cart = Cart.objects.select_for_update().get(pk=cart.pk)
+        cart.items.all().delete()
 
 
 def merge_carts(source: Cart | None, target: Cart) -> None:
@@ -129,7 +134,12 @@ def merge_carts(source: Cart | None, target: Cart) -> None:
     if source is None or source.pk == target.pk:
         return
     with transaction.atomic():
-        target = Cart.objects.select_for_update().get(pk=target.pk)
+        locked = {
+            cart.pk: cart for cart in Cart.objects.select_for_update()
+            .filter(pk__in=(source.pk, target.pk)).order_by('pk')
+        }
+        source = locked[source.pk]
+        target = locked[target.pk]
         for source_item in source.items.select_related('product', 'product__inventory'):
             product = source_item.product
             stock = getattr(getattr(product, 'inventory', None), 'stock_quantity', 0)
