@@ -1,7 +1,1 @@
-Django
-django-jazzmin
-gunicorn
-mysqlclient
-Pillow
-psycopg2-binary
-whitenoise
+Django django-jazzmin gunicorn mysqlclient Pillow whitenoise
