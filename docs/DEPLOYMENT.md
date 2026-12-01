@@ -117,6 +117,8 @@ On a **disposable, non-public test database only**, after migrations and before
 
 ```bash
 /path/to/cpanel/virtualenv/bin/python manage.py seeddemodata
+/path/to/cpanel/virtualenv/bin/python manage.py seed_photo_demo
+/path/to/cpanel/virtualenv/bin/python manage.py collectstatic --noinput
 ```
 
 This is an alias of `seed_demo`. It skips seeding when products exist. It creates
@@ -125,6 +127,15 @@ not use it for a live marketplace. `--reset` deletes marketplace data and
 non-superusers; `--force` modifies existing data and can promote an existing
 `admin` account. Neither is safe on a real database. Create a separate private
 superuser instead.
+
+The optional `seed_photo_demo` command adds 10 photo-backed products after the
+base seed. It requires the demo sellers and categories, outbound HTTPS access
+to Wikimedia Commons, and write access to `web/images/demo-photos/`. Downloaded
+photos are not tracked by Git. Existing photos are reused and existing product
+names are skipped without modification. If a download fails, retry the
+command; no products are created until all photos are available. Run
+`collectstatic` after adding photos, then restart Passenger. Photo sources and
+licenses are listed in the [README](../README.md#seed-data).
 
 ## 5. Verify and troubleshoot
 

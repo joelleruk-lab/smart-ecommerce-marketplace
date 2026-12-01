@@ -92,6 +92,8 @@ pip install -r requirements.txt
 # 4. Migrate and seed the demo marketplace
 python manage.py migrate
 python manage.py seeddemodata
+# Optional: add 10 photo-backed products to this disposable demo database
+python manage.py seed_photo_demo
 
 # 5. Run
 python manage.py runserver
@@ -128,6 +130,32 @@ only. Do not seed a live marketplace.
 The command skips when products exist. `--reset` deletes marketplace data and
 non-superusers; `--force` modifies existing data and may promote an existing
 `admin` account. Use these options only on disposable databases.
+
+After `seeddemodata`, run `python manage.py seed_photo_demo` to add 10
+products with photographs downloaded from Wikimedia Commons to
+`web/images/demo-photos/`. Internet access and a writable application directory
+are required. The downloaded files are not tracked by Git. Existing photos are
+reused, and existing product names are skipped without changing their inventory
+or images. If a download fails, the command reports the error and creates no
+products; retry it to download any missing photos. Run
+`python manage.py collectstatic --noinput` afterwards when using collected
+static files. Both commands are for disposable, non-public test databases only.
+
+Photo sources (resized, JPEG-compressed and stripped of metadata; the banana
+image was composited on white):
+
+| Photo | Source | License |
+|---|---|---|
+| Carrots | [Medved'](https://commons.wikimedia.org/wiki/File:Carrots.jpg) | Public domain, author release |
+| Bananas | [Mschel](https://commons.wikimedia.org/wiki/File:Banana.png) | Public domain, author release |
+| Tomatoes | [Wilfredor](https://commons.wikimedia.org/wiki/File:Tomatoes_at_a_market_in_Maracaibo.jpg) | CC0 1.0 |
+| Coffee | [Raysonho](https://commons.wikimedia.org/wiki/File:CoffeeBeansWhiteBackground.jpg) | CC0 1.0 |
+| Rice | [safaritravelplus](https://commons.wikimedia.org/wiki/File:Rice_In_A_Bowl.jpg) | CC0 1.0 |
+| Potato plant | [Canadian Food Inspection Agency](https://commons.wikimedia.org/wiki/File:Potato12zc.jpg) | CC0 1.0 |
+| Headset | [Petey21](https://commons.wikimedia.org/wiki/File:Plantronics_headset.jpg) | CC0 1.0 |
+| Backpack | [Sir Tragedy](https://commons.wikimedia.org/wiki/File:Wenger_backpack.jpg) | CC0 1.0 |
+| Mug and cup | [Викидим](https://commons.wikimedia.org/wiki/File:Mug_vs_cup.jpg) | CC0 1.0 |
+| Chess set | [IQ125](https://commons.wikimedia.org/wiki/File:Dubrovnik_chess_set.jpg) | CC0 1.0 |
 
 ---
 

@@ -13,18 +13,24 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from io import BytesIO
 import hmac
 import hashlib
 import json
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import threading
 import time
 from datetime import datetime
 from unittest.mock import patch
+from urllib.error import URLError
 
+from PIL import Image
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.db import IntegrityError, OperationalError, close_old_connections, transaction
 from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.urls import reverse
@@ -45,6 +51,7 @@ from .models import (
     OrderStatusEvent,
     Payment,
     Product,
+    ProductImage,
     Review,
     SellerProfile,
 )
@@ -229,6 +236,23 @@ class SchemaConstraintTests(MarketplaceBaseTest):
 
 
 class SeedDataTests(TestCase):
+    def setUp(self):
+        self.photo_directory = TemporaryDirectory()
+        self.addCleanup(self.photo_directory.cleanup)
+        self.photo_dir = Path(self.photo_directory.name) / 'demo-photos'
+        photo_patch = patch('store.management.commands.seed_photo_demo.PHOTO_DIR', self.photo_dir)
+        photo_patch.start()
+        self.addCleanup(photo_patch.stop)
+        buffer = BytesIO()
+        Image.new('RGB', (2, 2), 'red').save(buffer, format='PNG')
+        self.photo_data = buffer.getvalue()
+        download_patch = patch(
+            'store.management.commands.seed_photo_demo.urlopen',
+            side_effect=lambda *args, **kwargs: BytesIO(self.photo_data),
+        )
+        self.download = download_patch.start()
+        self.addCleanup(download_patch.stop)
+
     def test_seed_command_meets_minimum_counts(self):
         call_command('seeddemodata', '--reset', verbosity=0)
         self.assertGreaterEqual(Category.objects.count(), 5)
@@ -244,6 +268,81 @@ class SeedDataTests(TestCase):
         product_count = Product.objects.count()
         call_command('seeddemodata', verbosity=0)
         self.assertEqual(Product.objects.count(), product_count)
+
+    def test_photo_demo_adds_local_images_and_preserves_existing_data_on_rerun(self):
+        from store.management.commands.seed_photo_demo import PRODUCTS
+
+        call_command('seeddemodata', verbosity=0)
+        old_count = Product.objects.count()
+        call_command('seed_photo_demo', verbosity=0)
+        self.assertEqual(Product.objects.count(), old_count + 10)
+        for name, _, _, _, stock, _, photo in PRODUCTS:
+            product = Product.objects.get(name=name)
+            self.assertEqual(product.inventory.stock_quantity, stock)
+            image = product.images.get(is_primary=True)
+            self.assertEqual(image.external_url, f'{settings.STATIC_URL}images/demo-photos/{photo}')
+            with Image.open(self.photo_dir / photo) as downloaded:
+                self.assertEqual(downloaded.format, 'JPEG')
+                downloaded.verify()
+        self.assertEqual(self.download.call_count, 10)
+
+        product = Product.objects.get(name=PRODUCTS[0][0])
+        self.assertContains(
+            self.client.get(reverse('product_detail', args=(product.pk,))),
+            product.display_image_url,
+        )
+        product.inventory.stock_quantity = 2
+        product.inventory.save()
+        image = product.images.get(is_primary=True)
+        image.alt_text = 'Changed by seller'
+        image.save()
+        (self.photo_dir / PRODUCTS[0][6]).unlink()
+        call_command('seed_photo_demo', verbosity=0)
+        self.assertEqual(self.download.call_count, 11)
+        self.assertTrue((self.photo_dir / PRODUCTS[0][6]).is_file())
+        self.assertEqual(Product.objects.count(), old_count + 10)
+        self.assertEqual(ProductImage.objects.filter(product=product).count(), 1)
+        product.inventory.refresh_from_db()
+        image.refresh_from_db()
+        self.assertEqual(product.inventory.stock_quantity, 2)
+        self.assertEqual(image.alt_text, 'Changed by seller')
+
+    def test_photo_demo_does_not_overwrite_an_existing_name(self):
+        from store.management.commands.seed_photo_demo import PRODUCTS
+
+        call_command('seeddemodata', verbosity=0)
+        existing = Product.objects.create(
+            name=PRODUCTS[0][0], seller=SellerProfile.objects.get(user__username='techhub'),
+            category=Category.objects.get(slug='electronics-tech'),
+            description='Existing listing', price=1234,
+        )
+        Inventory.objects.create(product=existing, stock_quantity=3)
+        call_command('seed_photo_demo', verbosity=0)
+        existing.refresh_from_db()
+        self.assertEqual(existing.description, 'Existing listing')
+        self.assertEqual(existing.inventory.stock_quantity, 3)
+        self.assertFalse(existing.images.exists())
+        self.assertEqual(Product.objects.filter(name=existing.name).count(), 1)
+
+    def test_photo_demo_requires_prerequisites_before_writing(self):
+        with self.assertRaisesRegex(CommandError, 'Categories:'):
+            call_command('seed_photo_demo', verbosity=0)
+        self.assertFalse(Product.objects.exists())
+        self.download.assert_not_called()
+
+    def test_photo_demo_download_failure_is_reported_and_retry_succeeds(self):
+        call_command('seeddemodata', verbosity=0)
+        product_count = Product.objects.count()
+        self.download.side_effect = [BytesIO(self.photo_data), URLError('offline')]
+        with self.assertRaisesRegex(CommandError, 'Could not download photo bananas.jpg.*offline'):
+            call_command('seed_photo_demo', verbosity=0)
+        self.assertEqual(Product.objects.count(), product_count)
+        self.assertEqual(sorted(path.name for path in self.photo_dir.iterdir()), ['carrots.jpg'])
+        self.download.reset_mock()
+        self.download.side_effect = lambda *args, **kwargs: BytesIO(self.photo_data)
+        call_command('seed_photo_demo', verbosity=0)
+        self.assertEqual(self.download.call_count, 9)
+        self.assertEqual(Product.objects.count(), product_count + 10)
 
 
 class DatabaseConfigurationTests(SimpleTestCase):
