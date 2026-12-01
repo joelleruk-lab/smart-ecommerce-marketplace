@@ -1,0 +1,13 @@
+<ul class="navbar-nav search-right mt-lg-0 mt-2 align-items-lg-center">
+    <li class="nav-item me-lg-2 mb-2 mb-lg-0">
+        <a href="{% url 'shop' %}" class="phone-btn btn btn-primary btn-style">Enter the marketplace</a>
+    </li>
+    {% if user.is_authenticated %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'account' %}">My account</a></li>
+        {% if current_seller %}<li class="nav-item"><a class="nav-link" href="{% url 'seller_dashboard' %}">Seller studio</a></li>{% endif %}
+        {% if is_admin_user %}<li class="nav-item"><a class="nav-link" href="{% url 'admin_dashboard' %}">Admin</a></li>{% endif %}
+    {% else %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Sign in</a></li>
+        <li class="nav-item"><a class="btn btn-outline-primary btn-style ms-lg-2" href="{% url 'register' %}">Create an account</a></li>
+    {% endif %}
+</ul>

@@ -178,7 +178,7 @@ def _monthly_series():
 # Public storefront
 # ---------------------------------------------------------------------------
 def home(request):
-    return render(request, 'store/home.html', _catalogue_context(request))
+    return render(request, 'showcase/index.html', {'categories': _categories()})
 
 
 def shop(request):
@@ -186,11 +186,15 @@ def shop(request):
 
 
 def about(request):
-    return render(request, 'store/about.html', {'categories': _categories()})
+    return render(request, 'showcase/about.html', {'categories': _categories()})
 
 
 def contact(request):
-    return render(request, 'store/contact.html')
+    return render(request, 'showcase/contact.html')
+
+
+def services(request):
+    return render(request, 'showcase/services.html', {'categories': _categories()})
 
 
 @require_http_methods(['GET', 'POST'])
@@ -259,6 +263,7 @@ def _return_to_referrer(request, fallback='home'):
     return redirect(fallback)
 
 
+@login_required
 @require_POST
 def add_to_cart(request, product_id):
     product = get_object_or_404(Product, pk=product_id, is_active=True)
@@ -280,6 +285,7 @@ def add_to_cart(request, product_id):
     return _return_to_referrer(request, 'shop')
 
 
+@login_required
 @require_POST
 def update_cart(request, product_id):
     product = get_object_or_404(Product, pk=product_id)
@@ -301,6 +307,7 @@ def update_cart(request, product_id):
     return redirect('cart')
 
 
+@login_required
 @require_POST
 def remove_from_cart(request, product_id):
     product = get_object_or_404(Product, pk=product_id)
@@ -310,6 +317,7 @@ def remove_from_cart(request, product_id):
     return redirect('cart')
 
 
+@login_required
 @require_POST
 def clear_cart_view(request):
     cart = get_cart(request)
@@ -319,6 +327,7 @@ def clear_cart_view(request):
     return redirect('cart')
 
 
+@login_required
 def cart_view(request):
     cart = get_cart(request)
     items = cart_items(cart)

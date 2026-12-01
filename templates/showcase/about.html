@@ -1,0 +1,526 @@
+<!--
+Author: W3layouts
+Author URL: http://w3layouts.com
+-->
+<!doctype html>
+<html lang="en">
+
+<head>
+    {% load static %}
+    <!-- Required meta tags -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>Rukomeza Marketplace - About Us | Kampala, Uganda</title>
+    <!--/google-fonts -->
+    <link href="//fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,700;1,400;1,600&display=swap" rel="stylesheet">
+    <!--//google-fonts -->
+    <!-- Template CSS -->
+    <link rel="stylesheet" href="{% static 'showcase/assets/css/style-starter.css' %}">
+    <link rel="stylesheet" href="{% static 'showcase/assets/css/showcase-ext.css' %}">
+</head>
+
+<body>
+    <!--/Header-->
+    <header id="site-header" class="fixed-top">
+        <div class="container">
+            <nav class="navbar navbar-expand-lg navbar-light stroke py-lg-0">
+                <h1><a class="navbar-brand pe-xl-5 pe-lg-4" href="{% url 'home' %}">
+                        <span class="sublog">Rukomeza</span>Market
+                    </a></h1>
+                <button class="navbar-toggler collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#navbarScroll" aria-controls="navbarScroll" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon fa icon-expand fa-bars"></span>
+                    <span class="navbar-toggler-icon fa icon-close fa-times"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarScroll">
+                    <ul class="navbar-nav me-lg-auto my-2 my-lg-0 navbar-nav-scroll">
+                        <li class="nav-item">
+                            <a class="nav-link" aria-current="page" href="{% url 'home' %}">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" href="{% url 'about' %}">About</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'contact' %}">Contact</a>
+                        </li>
+                    </ul>
+                    {% include 'showcase/_nav_actions.html' %}
+
+                    <!-- search popup -->
+                    <div id="search" class="w3lpop-overlay">
+                        <div class="w3lpopup">
+                            <form action="{% url 'shop' %}" method="GET" class="d-sm-flex">
+                                <input class="form-control me-2" type="search" name="q" placeholder="Search clothes, hardware, food..." aria-label="Search" required="">
+                                <button class="btn btn-style btn-primary" type="submit">Search</button>
+                                <a class="close" href="#formsearch">&times;</a>
+                            </form>
+                        </div>
+                    </div>
+                    <!-- /search popup -->
+                </div>
+                <!-- toggle switch for light and dark theme -->
+                <div class="mobile-position">
+                    <nav class="navigation">
+                        <div class="theme-switch-wrapper">
+                            <label class="theme-switch" for="checkbox">
+                                <input type="checkbox" id="checkbox">
+                                <div class="mode-container">
+                                    <i class="gg-sun"></i>
+                                    <i class="gg-moon"></i>
+                                </div>
+                            </label>
+                        </div>
+                    </nav>
+                </div>
+                <!-- //toggle switch for light and dark theme -->
+            </nav>
+        </div>
+    </header>
+    <!--//Header-->
+
+    <!-- breadcrumb -->
+    <section class="w3l-about-breadcrumb">
+        <div class="breadcrumb-bg breadcrumb-bg-about">
+            <div class="container py-lg-5 py-sm-4">
+                <div class="w3breadcrumb-gids text-center">
+                    <div class="w3breadcrumb-info mt-5">
+                        <h2 class="w3ltop-title pt-4">About Our Marketplace</h2>
+                        <ul class="breadcrumbs-custom-path">
+                            <li><a href="{% url 'home' %}">Home</a></li>
+                            <li class="active"><span class="fas fa-angle-double-right mx-2"></span> About Us </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--//breadcrumb-->
+
+    <!-- feature with photo1 -->
+    <section class="w3l-feature-with-photo-1">
+        <div class="feature-with-photo-hny py-5">
+            <div class="container py-lg-5">
+                <div class="feature-with-photo-content">
+                    <div class="ab-in-flow row mb-lg-5 mb-3">
+                        <div class="col-lg-7 ab-right pl-lg-5">
+                            <h6 class="title-subhny mb-2"><span>About Rukomeza Marketplace</span></h6>
+                            <h3 class="title-w3l mb-4">Empowering Buyers and Sellers Across Kampala with Smart E-Commerce Solutions.
+                            </h3>
+                            <p class="mt-4">Rukomeza Marketplace is a comprehensive multi-vendor e-commerce platform designed to bridge local merchants and eager buyers in Uganda. From trendy clothing, shoes, and perfumes to hardware items (quincaillerie), daily groceries, and modern electronics, our platform offers a unified and secure trading experience.</p>
+
+                            <div class="w3l-buttons mt-sm-5 mt-4">
+                                <a class="btn btn-primary btn-style me-2" href="{% url 'shop' %}">Browse Shop </a>
+                                <a class="btn btn-outline-primary btn-style mr-2" href="{% url 'contact' %}">Contact Us </a>
+                            </div>
+                        </div>
+                        <div class="col-lg-5 ab-left ps-lg-5">
+                            <img src="{% static 'showcase/assets/images/ab1.jpg' %}" class="img-fluid radius-image" alt="">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- //feature with photo1 -->
+
+    <!--/tabs-faqs-->
+    <section class="w3l-products py-5" id="tabs">
+        <div class="container py-lg-5 py-md-4 py-2">
+            <div class="header-sec mx-auto text-center">
+                <h6 class="title-subhny mb-2">We Provide</h6>
+                <h3 class="title-w3l mb-5">Specialization in developing<br> smart e-commerce strategy
+                </h3>
+            </div>
+            <div class="row">
+                <div class="col-lg-12 mx-auto">
+                    <!--Horizontal Tab-->
+                    <div id="parentHorizontalTab">
+                        <ul class="resp-tabs-list hor_1 mb-2">
+                            <li>What We Do</li>
+                            <li>Our Mission</li>
+                            <li>Social Impact</li>
+                            <li>Multi-Vendor</li>
+                            <div class="clear"></div>
+                        </ul>
+                        <div class="resp-tabs-container hor_1">
+                            <div class="products-content">
+                                <div class="row mt-4">
+                                    <div class="col-lg-6 tabw3-left">
+                                        <h4 class="head">Building Kampala’s most reliable digital marketplace for daily commerce</h4>
+                                        <p>Our vision is to provide a seamless bridge between independent vendors and customers, ensuring transparent pricing, fast discovery, and exceptional shopping reliability.</p>
+                                        <ul class="w3l-right-book mt-4">
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Always fast and friendly support in Kampala</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>We offer a wide range of clothing, hardware, and food</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>We help analyze and transform business models</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Experienced professional development team</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Consulting services including order management</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Manage your workflow and inventory successfully</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-lg-6 tabw3-right ps-lg-5 mt-lg-0 mt-5">
+                                        <img src="{% static 'showcase/assets/images/g9.jpg' %}" class="img-fluid radius-image" alt="">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="products-content">
+                                <div class="row mt-4">
+                                    <div class="col-lg-6 tabw3-right">
+                                        <img src="{% static 'showcase/assets/images/g3.jpg' %}" class="img-fluid radius-image" alt="">
+                                    </div>
+                                    <div class="col-lg-6 tabw3-left ps-lg-5 mt-lg-0 mt-5">
+                                        <h4 class="head">Independent Seller Profiles with Admin Oversight</h4>
+                                        <p>Every vendor on Rukomeza Marketplace manages their own storefront, logo, product catalog, and stock inventory independently, backed by a modern Django Jazzmin admin backend.</p>
+                                        <ul class="w3l-right-book mt-4">
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Separate seller and customer profiles</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Inventory tracking per product</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Always fast and secure transactions</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Experienced professional administration</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="products-content">
+                                <div class="row mt-4">
+                                    <div class="col-lg-6 tabw3-left">
+                                        <h4 class="head">Rich Categories covering Fashion, Hardware, Food & Electronics</h4>
+                                        <p>Customers can easily filter items across multiple departments, finding everything from men/women apparel and perfumes to construction tools and groceries in just a few clicks.</p>
+                                        <ul class="w3l-right-book mt-4">
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Always fast and reliable delivery</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>We offer wide range of product categories</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>We help analyze and connect local buyers</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Experienced local vendor community</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Marketplace services include multi-criteria search</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Manage your shopping cart and orders successfully</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-lg-6 tabw3-right ps-lg-5 mt-lg-0 mt-5">
+                                        <img src="{% static 'showcase/assets/images/g8.jpg' %}" class="img-fluid radius-image" alt="">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="products-content">
+                                <div class="row mt-4">
+                                    <div class="col-lg-6 tabw3-right">
+                                        <img src="{% static 'showcase/assets/images/g7.jpg' %}" class="img-fluid radius-image" alt="">
+                                    </div>
+                                    <div class="col-lg-6 tabw3-left ps-lg-5 mt-lg-0 mt-5">
+                                        <h4 class="head">Robust Django Web Stack & Secure Transactions</h4>
+                                        <p>Built with robust Python/Django frameworks, SQLite database, and secure image/media handling to guarantee top performance and academic excellence in Kampala.</p>
+                                        <ul class="w3l-right-book mt-4">
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Always fast and friendly support</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Experienced technical development team</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Secure user authentication and data integrity</li>
+                                            <li><span class="fa fa-check" aria-hidden="true"></span>Optimized 3NF normalized database architecture</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--//tabs-faqs-->
+
+    <!--/progress-->
+    <section class="w3l-servicesblock w3l-servicesblock1 py-5" id="progress">
+        <div class="container py-lg-5 py-md-4 py-2">
+            <div class="row">
+                <div class="col-lg-6 mb-lg-0 mb-5 pe-lg-5">
+                    <h6 class="title-subhny mb-2">Progress Bars</h6>
+                    <h3 class="title-w3l">The growth accelerator for vendors</h3>
+                    <p class="mt-md-4 mt-3">Rukomeza Marketplace is engineered following strict software engineering principles, featuring normalized relational database design, clean architecture, and optimized keyword search capabilities for all user queries in Kampala.</p>
+                </div>
+                <div class="col-lg-6 align-self pe-lg-4">
+                    <div class="progress-info info1">
+                        <h6 class="progress-tittle">Design & UI <span class="">92%</span></h6>
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped" role="progressbar" style="width:92%" aria-valuenow="92" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="progress-info info1">
+                        <h6 class="progress-tittle">Django Development <span class="">95%</span></h6>
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped" role="progressbar" style="width:95%" aria-valuenow="95" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="progress-info info2">
+                        <h6 class="progress-tittle">Database 3NF <span class="">90%</span>
+                        </h6>
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped" role="progressbar" style="width:90%" aria-valuenow="90" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="progress-info info3">
+                        <h6 class="progress-tittle">Search & Optimization <span class="">90%</span></h6>
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped" role="progressbar" style="width: 90%" aria-valuenow="90" aria-valuemin="0" aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--//progress-->
+
+    <!--/team-sec-->
+    <div class="w3l-team-main py-5" id="team">
+        <div class="container py-md-5 py-3">
+            <div class="header-secw3 text-center">
+                <div class="header-secw3 text-center">
+                    <h6 class="title-subhny mb-2">Our Team</h6>
+                    <h3 class="title-w3l mb-3">
+                        Creative Development Team
+                    </h3>
+                </div>
+            </div>
+            <div class="row w3ls_team_grids text-center">
+                <div class="col-md-3 col-6 w3_agile_team_grid mt-md-5 mt-4">
+                    <div class="box4">
+                        <a href="#"> <img src="{% static 'showcase/assets/images/team1.jpg' %}" alt=" " class="img-fluid radius-image"></a>
+                        <div class="box-content">
+                            <h3 class="title">Lead Developer</h3>
+                            <ul class="icon">
+                                <li><a href="#" class="fab fa-facebook-f"></a></li>
+                                <li><a href="#" class="fab fa-instagram"></a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <h4><a href="#url" class="title-head">Rukomeza Joëlle</a></h4>
+                    <p>Full-Stack Engineer</p>
+                </div>
+                <div class="col-md-3 col-6 w3_agile_team_grid mt-md-5 mt-4">
+                    <div class="box4">
+                        <a href="#"> <img src="{% static 'showcase/assets/images/team2.jpg' %}" alt=" " class="img-fluid radius-image"></a>
+                        <div class="box-content">
+                            <h3 class="title">Database Admin</h3>
+                            <ul class="icon">
+                                <li><a href="#" class="fab fa-facebook-f"></a></li>
+                                <li><a href="#" class="fab fa-instagram"></a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <h4><a href="#url" class="title-head">Josué Nabintu</a></h4>
+                    <p>Database & Systems</p>
+                </div>
+                <div class="col-md-3 col-6 w3_agile_team_grid mt-md-5 mt-4">
+                    <div class="box4">
+                        <a href="#"> <img src="{% static 'showcase/assets/images/team3.jpg' %}" alt=" " class="img-fluid radius-image"></a>
+                        <div class="box-content">
+                            <h3 class="title">UI/UX Designer</h3>
+                            <ul class="icon">
+                                <li><a href="#" class="fab fa-facebook-f"></a></li>
+                                <li><a href="#" class="fab fa-instagram"></a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <h4><a href="#url" class="title-head">Esther Rukomeza</a></h4>
+                    <p>Finance & Strategy</p>
+                </div>
+                <div class="col-md-3 col-6 w3_agile_team_grid mt-md-5 mt-4">
+                    <div class="box4">
+                        <a href="#"> <img src="{% static 'showcase/assets/images/team4.jpg' %}" alt=" " class="img-fluid radius-image"></a>
+                        <div class="box-content">
+                            <h3 class="title">Support Lead</h3>
+                            <ul class="icon">
+                                <li><a href="#" class="fab fa-facebook-f"></a></li>
+                                <li><a href="#" class="fab fa-instagram"></a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <h4><a href="#url" class="title-head">Hortense Iranga</a></h4>
+                    <p>Operations & Logistics</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!--//team-sec-->
+
+    <!--/w3l-project-->
+    <section class="w3l-project-main">
+        <div class="container">
+            <div class="w3l-project py-md-5 py-4">
+                <div class="row py-5 align-items-center">
+                    <div class="col-lg-8 w3l-project-right">
+                        <div class="bottom-info">
+                            <div class="header-section pr-lg-5">
+                                <h6 class="title-subhny mb-2">Kampala Hub</h6>
+                                <h3 class="title-w3l">Explore Our Products <br>Start Shopping Today!
+                                </h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 w3l-project-left about-w3page-btns mt-lg-0 mt-4">
+                        <div class="w3l-buttons d-sm-flex">
+                            <a class="btn btn-primary btn-style me-2" href="{% url 'shop' %}">Shop Now </a>
+                            <a class="btn btn-outline-primary btn-style" href="{% url 'contact' %}">Contact Us </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--//w3l-project-->
+
+    <!-- footer -->
+    <section class="w3l-footer-29-main">
+        <div class="footer-29 py-5">
+            <div class="container py-lg-4">
+                <div class="row footer-top-29">
+                    <div class="col-lg-4 col-md-6 footer-list-29 footer-1 pe-lg-5">
+                        <div class="footer-logo mb-4">
+                            <h2><a class="navbar-brand" href="{% url 'home' %}">
+                                    <span class="sublog">Rukomeza</span>Market
+                                </a></h2>
+                        </div>
+                        <p>Kampala’s premier multi-vendor e-commerce platform connecting buyers and sellers with quality clothing, hardware, groceries, and electronics.
+                        </p>
+                        <div class="w3l-two-buttons mt-4">
+                            <a href="{% url 'shop' %}" class="btn btn-primary btn-style"> Visit Marketplace </a>
+                        </div>
+                        <div class="main-social-footer-29 mt-5">
+                            <a href="#facebook" class="facebook"><span class="fab fa-facebook-f"></span></a>
+                            <a href="#twitter" class="twitter"><span class="fab fa-twitter"></span></a>
+                            <a href="#instagram" class="instagram"><span class="fab fa-instagram"></span></a>
+                            <a href="#linkedin" class="linkedin"><span class="fab fa-linkedin-in"></span></a>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-6 footer-list-29 footer-2 mt-sm-0 mt-5">
+                        <ul>
+                            <h6 class="footer-title-29">Links</h6>
+                            <li><a href="{% url 'about' %}">About Us</a></li>
+                            <li><a href="{% url 'shop' %}">Shop Catalog</a></li>
+                            <li><a href="{% url 'services' %}">Services</a></li>
+                            <li><a href="{% url 'contact' %}">Contact Us</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-6 footer-list-29 footer-3 mt-lg-0 mt-5">
+                        <h6 class="footer-title-29">Services</h6>
+                        <ul>
+                            <li><a href="{% url 'shop' %}">Clothing & Shoes</a></li>
+                            <li><a href="{% url 'shop' %}">Hardware & Tools</a></li>
+                            <li><a href="{% url 'shop' %}">Food & Groceries</a></li>
+                            <li><a href="{% url 'shop' %}">Electronics & Tech</a></li>
+                            <li><a href="{% url 'shop' %}">Parfums & Beauty</a></li>
+                            <li><a href="{% url 'shop' %}">Multi-Vendor Store</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-6  footer-list-29 footer-4 mt-lg-0 mt-5">
+                        <h6 class="footer-title-29">More Info</h6>
+                        <ul>
+                            <li><a href="#seo">Search Optimization</a></li>
+                            <li><a href="#traning">Django Development</a></li>
+                            <li><a href="#hack">Growth Strategy</a></li>
+                            <li><a href="#studio">Kampala Hub</a></li>
+                            <li><a href="#branding">Branding</a></li>
+                            <li><a href="#experts">Vendor Support</a></li>
+                            <li><a href="#marketplace">Lead Generation</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-lg-2 col-md-6  footer-list-29 footer-4 mt-lg-0 mt-5">
+                        <h6 class="footer-title-29">Support</h6>
+                        <ul>
+                            <li><a href="#awards">Academic Excellence</a></li>
+                            <li><a href="#secutiry">Secure Database</a></li>
+                            <li><a href="#proj">Products</a></li>
+                            <li><a href="#efaq">FAQ</a></li>
+                            <li><a href="#help">Help</a></li>
+                            <li><a href="#mail">Mail Us</a></li>
+                            <li><a href="#terms">Terms</a></li>
+                            <li><a href="#policy">Privacy Policy</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- copyright -->
+        <section class="w3l-copyright text-center">
+            <div class="container">
+                <p class="copy-footer-29">&copy; 2026 Rukomeza Marketplace. All rights reserved | Designed in Kampala, Uganda</p>
+            </div>
+
+            <!-- move top -->
+            <button onclick="topFunction()" id="movetop" title="Go to top">
+                <span class="fas fa-arrow-up"></span>
+            </button>
+            <script>
+                window.onscroll = function() {
+                    scrollFunction()
+                };
+
+                function scrollFunction() {
+                    if (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) {
+                        document.getElementById("movetop").style.display = "block";
+                    } else {
+                        document.getElementById("movetop").style.display = "none";
+                    }
+                }
+
+                function topFunction() {
+                    document.body.scrollTop = 0;
+                    document.documentElement.scrollTop = 0;
+                }
+            </script>
+            <!-- /move top -->
+        </section>
+        <!-- //copyright -->
+    </section>
+    <!-- //footer -->
+
+    <!-- Js scripts -->
+    <script src="{% static 'showcase/assets/js/jquery-3.3.1.min.js' %}"></script>
+    <script src="{% static 'showcase/assets/js/theme-change.js' %}"></script>
+    <script src="{% static 'showcase/assets/js/jquery-1.9.1.min.js' %}"></script>
+    <script src="{% static 'showcase/assets/js/easyResponsiveTabs.js' %}"></script>
+    
+    <script type="text/javascript">
+        $(document).ready(function() {
+            $('#parentHorizontalTab').easyResponsiveTabs({
+                type: 'default',
+                width: 'auto',
+                fit: true,
+                tabidentify: 'hor_1',
+                activate: function(event) {
+                    var $tab = $(this);
+                    var $info = $('#nested-tabInfo');
+                    var $name = $('span', $info);
+                    $name.text($tab.text());
+                    $info.show();
+                }
+            });
+        });
+    </script>
+
+    <script>
+        $(window).on("scroll", function() {
+            var scroll = $(window).scrollTop();
+            if (scroll >= 80) {
+                $("#site-header").addClass("nav-fixed");
+            } else {
+                $("#site-header").removeClass("nav-fixed");
+            }
+        });
+
+        $(".navbar-toggler").on("click", function() {
+            $("header").toggleClass("active");
+        });
+        $(document).on("ready", function() {
+            if ($(window).width() > 991) {
+                $("header").removeClass("active");
+            }
+            $(window).on("resize", function() {
+                if ($(window).width() > 991) {
+                    $("header").removeClass("active");
+                }
+            });
+        });
+    </script>
+
+    <script src="{% static 'showcase/assets/js/bootstrap.min.js' %}"></script>
+</body>
+
+</html>
